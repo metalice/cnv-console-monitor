@@ -103,6 +103,19 @@ export const FeedbackDetail = ({ item }: FeedbackDetailProps) => {
         {item.description}
       </Content>
 
+      {item.satisfaction !== null && item.satisfaction !== undefined && (
+        <DescriptionList isHorizontal className="app-mt-md">
+          <DescriptionListGroup>
+            <DescriptionListTerm>Satisfaction</DescriptionListTerm>
+            <DescriptionListDescription>
+              <Label color={item.satisfaction ? 'green' : 'red'}>
+                {item.satisfaction ? 'Helpful' : 'Not helpful'}
+              </Label>
+            </DescriptionListDescription>
+          </DescriptionListGroup>
+        </DescriptionList>
+      )}
+
       {item.screenshot && (
         <>
           <Content className="app-mt-md" component="h4">

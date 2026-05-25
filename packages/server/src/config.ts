@@ -56,11 +56,14 @@ export const config = {
   },
 
   jobInsight: {
+    apiKey: process.env.JOB_INSIGHT_API_KEY || '',
+    autoAnalyze: process.env.JOB_INSIGHT_AUTO_ANALYZE === 'true',
     defaultModel: process.env.JOB_INSIGHT_MODEL || 'claude-opus-4-6[1m]',
     defaultProvider: process.env.JOB_INSIGHT_PROVIDER || 'claude',
     url:
       process.env.JOB_INSIGHT_URL ||
       'https://jenkins-job-route-jenkins-job-insight.apps.cnv2.engineering.redhat.com',
+    user: process.env.JOB_INSIGHT_USER || '',
   },
 
   polarion: {
@@ -156,6 +159,12 @@ const SETTINGS_MAP = {
     config.jira.url = settingValue;
     config.jira.enabled = Boolean(settingValue);
   },
+  'jobInsight.apiKey': settingValue => {
+    config.jobInsight.apiKey = settingValue;
+  },
+  'jobInsight.autoAnalyze': settingValue => {
+    config.jobInsight.autoAnalyze = settingValue === 'true';
+  },
   'jobInsight.defaultModel': settingValue => {
     config.jobInsight.defaultModel = settingValue;
   },
@@ -164,6 +173,9 @@ const SETTINGS_MAP = {
   },
   'jobInsight.url': settingValue => {
     config.jobInsight.url = settingValue;
+  },
+  'jobInsight.user': settingValue => {
+    config.jobInsight.user = settingValue;
   },
   'polarion.url': settingValue => {
     config.polarion.url = settingValue;

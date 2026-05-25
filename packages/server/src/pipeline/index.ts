@@ -1,6 +1,7 @@
 import { autoGenerateMappings } from '../componentMap';
 import { backfillComponentFromSiblings } from '../db/store';
 import { logger } from '../logger';
+import { runAutoJobInsight } from '../services/autoJobInsight';
 
 import { EnrichJenkinsPhase } from './phases/EnrichJenkins';
 import { FetchItemsPhase } from './phases/FetchItems';
@@ -36,6 +37,7 @@ export const registerDefaultPhases = (): {
       autoGenerateMappings()
         .then(() => backfillComponentFromSiblings())
         .catch(err => log.warn({ err }, 'Post-jenkins mapping failed'));
+      runAutoJobInsight().catch(err => log.warn({ err }, 'Auto job insight failed'));
     }
   };
 

@@ -369,12 +369,20 @@ export const JobInsightPanel = ({ launchRpId }: JobInsightPanelProps) => {
         {insight.analyze.isError && (
           <Alert isInline title="Failed to trigger analysis" variant="danger">
             {insight.analyze.error.message}
+            <Content className="app-mt-sm" component="small">
+              Check that the Job Insight service URL is correct and reachable in Settings &gt;
+              Integrations &gt; Job Insight.
+            </Content>
           </Alert>
         )}
 
         {insight.regenerate.isError && (
           <Alert isInline title="Failed to regenerate analysis" variant="danger">
             {insight.regenerate.error.message}
+            <Content className="app-mt-sm" component="small">
+              Check that the Job Insight service URL is correct and reachable in Settings &gt;
+              Integrations &gt; Job Insight.
+            </Content>
           </Alert>
         )}
 
@@ -407,7 +415,16 @@ export const JobInsightPanel = ({ launchRpId }: JobInsightPanelProps) => {
 
         {insight.triggeredBy && insight.exists && (
           <Content className="app-text-muted app-mt-sm" component="small">
-            Triggered by {insight.triggeredBy}
+            {insight.triggeredBy === 'auto' ? (
+              <>
+                <Label isCompact color="teal">
+                  Auto
+                </Label>{' '}
+                Automatically triggered after pipeline run
+              </>
+            ) : (
+              <>Triggered by {insight.triggeredBy}</>
+            )}
           </Content>
         )}
       </CardBody>

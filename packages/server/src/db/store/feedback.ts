@@ -257,6 +257,16 @@ const escapeCsvCell = (val: string): string => {
   return needsQuote ? `"${prefixed}"` : prefixed;
 };
 
+export const getPendingSatisfaction = async (userEmail: string): Promise<FeedbackEntity[]> =>
+  feedbackRepo()
+    .createQueryBuilder('f')
+    .where('f.submitted_by = :email', { email: userEmail })
+    .andWhere('f.status IN (:...statuses)', { statuses: ['resolved', 'closed'] })
+    .andWhere('f.satisfaction IS NULL')
+    .orderBy('f.updated_at', 'DESC')
+    .limit(5)
+    .getMany();
+
 export const exportFeedbackCsv = async (): Promise<string> => {
   const items = await feedbackRepo().find({ order: { created_at: 'DESC' } });
 

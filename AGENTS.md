@@ -90,6 +90,7 @@ npx vitest run packages/server/src/api/routes/reports.test.ts
 ```
 
 **Affected files** (any modification triggers mandatory test run):
+
 - `packages/client/src/pages/ReportEditorPage.tsx`
 - `packages/client/src/pages/ReportDashboardPage.tsx`
 - `packages/client/src/hooks/useReports.ts`
@@ -108,6 +109,7 @@ npx vitest run packages/server/src/api/routes/reports.test.ts
 ## About Page Requirement
 
 After implementing any user-visible feature, the About page MUST be updated:
+
 - Feature data lives in `packages/client/src/components/about/featureData/`
 - Add a `FeatureItem` entry to the appropriate group file
 - If adding a new category, create a group file and register in `featureData/index.ts`
@@ -123,3 +125,4 @@ After implementing any user-visible feature, the About page MUST be updated:
 - `@types/uuid` is unnecessary -- `uuid` ships its own types
 - `new Set()` without generic type param infers `Set<unknown>` -- always write `new Set<string>()`
 - ESLint `func-style: expression` means arrow functions everywhere, not `function` declarations
+- **NEVER add `eslint-disable` comments** (inline, next-line, or file-level) without explicit user approval. Instead, refactor the code to satisfy the rule (e.g., extract loop bodies into separate functions to avoid `no-await-in-loop`)

@@ -76,6 +76,8 @@ const SETTINGS_TABS: SettingsTab[] = [
       'polling',
       'links',
       'ai',
+      'job insight',
+      'job-insight',
       'token',
       'api',
       'url',

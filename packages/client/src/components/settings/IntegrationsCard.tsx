@@ -42,6 +42,7 @@ const TABS = [
   { key: 'polling', label: 'Polling' },
   { key: 'links', label: 'Links' },
   { key: 'ai', label: 'AI' },
+  { key: 'job-insight', label: 'Job Insight' },
 ] as const;
 
 export const IntegrationsSection = (props: IntegrationsCardProps) => {
@@ -62,6 +63,7 @@ export const IntegrationsSection = (props: IntegrationsCardProps) => {
     git: gitEnabled,
     jenkins: jenkinsEnabled,
     jira: jiraEnabled,
+    'job-insight': true,
     links: true,
     polling: true,
     reportportal: rpEnabled,

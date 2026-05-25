@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import {
   Bullseye,
@@ -29,7 +29,22 @@ export const ReleaseGantt = ({
   selectedVersion,
 }: ReleaseGanttProps) => {
   const [zoom, setZoom] = useState<ZoomLevel>('1y');
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const observerRef = useRef<ResizeObserver | null>(null);
+
+  const scrollRefCallback = useCallback((node: HTMLDivElement | null) => {
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+      observerRef.current = null;
+    }
+    if (node) {
+      setContainerWidth(node.clientWidth);
+      observerRef.current = new ResizeObserver(entries => {
+        setContainerWidth(entries[0].contentRect.width);
+      });
+      observerRef.current.observe(node);
+    }
+  }, []);
 
   const activeReleases = useMemo(
     () =>
@@ -44,19 +59,8 @@ export const ReleaseGantt = ({
   const { dayMarkers, monthMarkers, posX, svgHeight, todayPos, totalWidth } = useGanttTimeline(
     zoom,
     activeReleases,
+    containerWidth,
   );
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardBody>
-          <Bullseye className="app-card-spinner">
-            <Spinner />
-          </Bullseye>
-        </CardBody>
-      </Card>
-    );
-  }
 
   return (
     <Card>
@@ -86,27 +90,33 @@ export const ReleaseGantt = ({
         </Flex>
       </CardTitle>
       <CardBody>
-        <div className="app-gantt-scroll" ref={scrollRef}>
-          <svg className="app-gantt-svg" height={svgHeight} width={totalWidth}>
-            <GanttGrid
-              dayMarkers={dayMarkers}
-              monthMarkers={monthMarkers}
-              svgHeight={svgHeight}
-              todayPos={todayPos}
-            />
-            {activeReleases.map((release, idx) => (
-              <GanttRow
-                headerHeight={HEADER_HEIGHT}
-                index={idx}
-                isSelected={selectedVersion === release.shortname}
-                key={release.shortname}
-                posX={posX}
-                release={release}
-                totalWidth={totalWidth}
-                onSelect={() => onSelectVersion(release.shortname)}
+        <div className="app-gantt-scroll" ref={scrollRefCallback}>
+          {isLoading ? (
+            <Bullseye className="app-card-spinner">
+              <Spinner />
+            </Bullseye>
+          ) : (
+            <svg className="app-gantt-svg" height={svgHeight} width={totalWidth}>
+              <GanttGrid
+                dayMarkers={dayMarkers}
+                monthMarkers={monthMarkers}
+                svgHeight={svgHeight}
+                todayPos={todayPos}
               />
-            ))}
-          </svg>
+              {activeReleases.map((release, idx) => (
+                <GanttRow
+                  headerHeight={HEADER_HEIGHT}
+                  index={idx}
+                  isSelected={selectedVersion === release.shortname}
+                  key={release.shortname}
+                  posX={posX}
+                  release={release}
+                  totalWidth={totalWidth}
+                  onSelect={() => onSelectVersion(release.shortname)}
+                />
+              ))}
+            </svg>
+          )}
         </div>
         <GanttLegend />
       </CardBody>

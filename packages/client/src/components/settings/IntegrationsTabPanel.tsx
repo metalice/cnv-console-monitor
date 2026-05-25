@@ -8,6 +8,7 @@ import { EmailServerSettings } from './EmailServerSettings';
 import { GitSettings } from './GitSettings';
 import { JenkinsSettings } from './JenkinsSettings';
 import { JiraSettings } from './JiraSettings';
+import { JobInsightSettings } from './JobInsightSettings';
 import { LinksSettings } from './LinksSettings';
 import { PollingSettings } from './PollingSettings';
 import { ReportPortalSettings } from './ReportPortalSettings';
@@ -106,5 +107,7 @@ export const IntegrationsTabPanel = ({
   if (activeTab === 'polling') return <PollingSettings {...sectionProps} />;
   if (activeTab === 'links') return <LinksSettings {...sectionProps} />;
   if (activeTab === 'ai') return <AISettings />;
+  if (activeTab === 'job-insight')
+    return <JobInsightSettings {...sectionProps} {...tokenHandlers} />;
   return null;
 };

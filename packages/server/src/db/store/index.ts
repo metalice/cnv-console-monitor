@@ -32,6 +32,7 @@ export {
   exportFeedbackCsv,
   getFeedbackById,
   getFeedbackStats,
+  getPendingSatisfaction,
   getResponseCountsForFeedback,
   getResponses,
   getVoteCount,

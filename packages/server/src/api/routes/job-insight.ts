@@ -1,5 +1,6 @@
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 import { Router } from 'express';
+import https from 'node:https';
 
 import { config } from '../../config';
 import {
@@ -16,6 +17,48 @@ const log = logger.child({ module: 'JobInsight' });
 const router = Router();
 
 const TIMEOUT_MS = 30_000;
+const TEST_TIMEOUT_MS = 10_000;
+const httpsAgent = new https.Agent({ rejectUnauthorized: false });
+
+const trimTrailingSlash = (url: string): string => {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end--;
+  return url.slice(0, end);
+};
+
+const formatUpstreamError = (err: unknown): string => {
+  if (err instanceof AxiosError) {
+    if (err.code === 'ECONNREFUSED') {
+      return `Service unreachable at ${config.jobInsight.url} (connection refused)`;
+    }
+    if (err.code === 'ENOTFOUND') {
+      return `DNS lookup failed for ${config.jobInsight.url} (host not found)`;
+    }
+    if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') {
+      return `Request timed out connecting to ${config.jobInsight.url}`;
+    }
+    if (err.response) {
+      const status = err.response.status;
+      const data =
+        typeof err.response.data === 'object' && err.response.data
+          ? (err.response.data as Record<string, unknown>)
+          : null;
+      const raw = data?.error ?? data?.message ?? '';
+      const msg = typeof raw === 'string' ? raw : '';
+      return `Service returned ${status}${msg ? `: ${msg}` : ''}`;
+    }
+    return `Network error: ${err.message}`;
+  }
+  return 'Unknown error connecting to Job Insight service';
+};
+
+const getAuthHeaders = (): Record<string, string> => {
+  const { apiKey } = config.jobInsight;
+  if (apiKey) {
+    return { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
+  }
+  return { 'Content-Type': 'application/json' };
+};
 
 const parseJobFromArtifactsUrl = (
   artifactsUrl: string,
@@ -59,23 +102,34 @@ router.post('/analyze', async (req, res, next) => {
     const aiProvider = config.jobInsight.defaultProvider;
     const aiModel = config.jobInsight.defaultModel;
 
-    const response = await axios.post<{
-      job_id: string;
-      status: string;
-      result_url: string;
-    }>(
-      `${config.jobInsight.url}/analyze`,
-      {
-        ai_model: aiModel,
-        ai_provider: aiProvider,
-        build_number: buildNumber,
-        job_name: jobName,
-      },
-      {
-        headers: { 'Content-Type': 'application/json' },
-        timeout: TIMEOUT_MS,
-      },
-    );
+    let response;
+    try {
+      const baseUrl = trimTrailingSlash(config.jobInsight.url);
+      response = await axios.post<{
+        job_id: string;
+        status: string;
+        result_url: string;
+      }>(
+        `${baseUrl}/analyze`,
+        {
+          ai_model: aiModel,
+          ai_provider: aiProvider,
+          build_number: buildNumber,
+          job_name: jobName,
+          type: 'jenkins',
+        },
+        {
+          headers: getAuthHeaders(),
+          httpsAgent,
+          timeout: TIMEOUT_MS,
+        },
+      );
+    } catch (axiosErr) {
+      const detail = formatUpstreamError(axiosErr);
+      log.error({ detail, url: config.jobInsight.url }, 'Job Insight service unreachable');
+      res.status(502).json({ detail, error: detail });
+      return;
+    }
 
     const { job_id: jobId, result_url: resultUrl, status } = response.data;
 
@@ -135,20 +189,23 @@ router.post('/regenerate', async (req, res, next) => {
     const aiProvider = config.jobInsight.defaultProvider;
     const aiModel = config.jobInsight.defaultModel;
 
+    const baseUrl = trimTrailingSlash(config.jobInsight.url);
     const response = await axios.post<{
       job_id: string;
       status: string;
       result_url: string;
     }>(
-      `${config.jobInsight.url}/analyze`,
+      `${baseUrl}/analyze`,
       {
         ai_model: aiModel,
         ai_provider: aiProvider,
         build_number: buildNumber,
         job_name: jobName,
+        type: 'jenkins',
       },
       {
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
+        httpsAgent,
         timeout: TIMEOUT_MS,
       },
     );
@@ -179,8 +236,8 @@ router.get('/results/:jobId', async (req, res, next) => {
     const { jobId } = req.params;
 
     const response = await axios.get<Record<string, unknown>>(
-      `${config.jobInsight.url}/results/${jobId}`,
-      { timeout: TIMEOUT_MS },
+      `${trimTrailingSlash(config.jobInsight.url)}/results/${jobId}`,
+      { headers: getAuthHeaders(), httpsAgent, timeout: TIMEOUT_MS },
     );
 
     const data = response.data;
@@ -229,8 +286,8 @@ router.get('/launch/:launchRpId', async (req, res, next) => {
     }
 
     const response = await axios.get<Record<string, unknown>>(
-      `${config.jobInsight.url}/results/${record.job_id}`,
-      { timeout: TIMEOUT_MS },
+      `${trimTrailingSlash(config.jobInsight.url)}/results/${record.job_id}`,
+      { headers: getAuthHeaders(), httpsAgent, timeout: TIMEOUT_MS },
     );
 
     const externalStatus = response.data.status as string;
@@ -277,6 +334,33 @@ router.get('/history/:launchRpId', async (req, res, next) => {
     );
   } catch (err) {
     next(err);
+  }
+});
+
+router.post('/test-connection', async (_req, res) => {
+  const url = config.jobInsight.url;
+  if (!url) {
+    res.json({ message: 'No Job Insight URL configured', success: false });
+    return;
+  }
+
+  const baseUrl = trimTrailingSlash(url);
+
+  try {
+    const response = await axios.get(`${baseUrl}/health`, {
+      httpsAgent,
+      timeout: TEST_TIMEOUT_MS,
+    });
+    const hasKey = Boolean(config.jobInsight.apiKey);
+    res.json({
+      message: `Connected successfully (status ${response.status})${hasKey ? ' — API key configured' : ' — no API key set'}`,
+      success: true,
+      url,
+    });
+  } catch (err) {
+    const detail = formatUpstreamError(err);
+    log.warn({ detail, url }, 'Job Insight connection test failed');
+    res.json({ message: detail, success: false, url });
   }
 });
 
