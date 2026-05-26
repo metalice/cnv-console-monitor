@@ -50,6 +50,16 @@ export const respondToFeedback = (
   data: CreateFeedbackResponse,
 ): Promise<FeedbackResponseEntry> => apiPost(`/feedback/${id}/respond`, data);
 
+type PendingSatisfactionItem = {
+  category: string;
+  description: string;
+  id: number;
+  status: string;
+};
+
+export const fetchPendingSatisfaction = (): Promise<PendingSatisfactionItem[]> =>
+  apiFetch('/feedback/my-pending-satisfaction');
+
 export const searchSimilarFeedback = (query: string, category?: string): Promise<Feedback[]> => {
   const search = new URLSearchParams({ q: query });
   if (category) search.set('category', category);

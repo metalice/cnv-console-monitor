@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchFeedbackById,
   fetchFeedbackList,
+  fetchPendingSatisfaction,
   respondToFeedback,
   submitFeedback,
   unvoteFeedback,
@@ -80,6 +81,26 @@ export const useRespondToFeedback = () => {
       respondToFeedback(id, data),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['feedback'] });
+    },
+  });
+};
+
+const FIVE_MINUTES_MS = 5 * 60 * 1000;
+
+export const usePendingSatisfaction = () =>
+  useQuery({
+    queryFn: fetchPendingSatisfaction,
+    queryKey: ['feedback', 'pending-satisfaction'],
+    staleTime: FIVE_MINUTES_MS,
+  });
+
+export const useSubmitSatisfaction = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, satisfaction }: { id: number; satisfaction: boolean }) =>
+      updateFeedbackItem(id, { satisfaction }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['feedback', 'pending-satisfaction'] });
     },
   });
 };

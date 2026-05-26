@@ -21,6 +21,7 @@ type LaunchDetailHeaderProps = {
   isGroupMode: boolean;
   launchRpId: number;
   config?: PublicConfig;
+  fromGroup?: boolean;
   autoAnalysis: UseMutationResult<unknown, Error, void>;
   patternAnalysis: UseMutationResult<unknown, Error, void>;
   uniqueAnalysis: UseMutationResult<unknown, Error, void>;
@@ -30,6 +31,7 @@ type LaunchDetailHeaderProps = {
 export const LaunchDetailHeader = ({
   autoAnalysis,
   config,
+  fromGroup,
   isGroupMode,
   launchRpId,
   onNavigateBack,
@@ -41,7 +43,7 @@ export const LaunchDetailHeader = ({
   <PageSection>
     <Breadcrumb className="app-breadcrumb">
       <BreadcrumbItem className="app-cursor-pointer" onClick={onNavigateBack}>
-        Dashboard
+        {fromGroup ? 'Group Runs' : 'Dashboard'}
       </BreadcrumbItem>
       <BreadcrumbItem isActive>{title}</BreadcrumbItem>
     </Breadcrumb>

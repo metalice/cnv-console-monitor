@@ -9,6 +9,7 @@ import {
   getDistinctComponents,
   getLaunchByRpId,
   getLaunchCount,
+  getLaunchesByRpIds,
   getLaunchesSince,
 } from '../../db/store';
 import { logger } from '../../logger';
@@ -59,6 +60,7 @@ router.get('/report', async (req: Request, res: Response, next: NextFunction) =>
         ...rest,
         failedItemCount: _f.length,
         launchCount: launches.length,
+        launchIds: launches.map(launch => launch.rp_id),
       }),
     );
     res.json({
@@ -111,6 +113,28 @@ router.get('/by-name/:name', async (req: Request, res: Response, next: NextFunct
       queryBuilder.andWhere('l.start_time < :until', { until });
     }
     const launches = await queryBuilder.getMany();
+    res.json(launches);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/by-ids', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const idsParam = req.query.ids as string;
+    if (!idsParam) {
+      res.status(400).json({ error: 'ids query parameter is required' });
+      return;
+    }
+    const rpIds = idsParam
+      .split(',')
+      .map(id => parseInt(id.trim(), 10))
+      .filter(id => !Number.isNaN(id));
+    if (rpIds.length === 0) {
+      res.json([]);
+      return;
+    }
+    const launches = await getLaunchesByRpIds(rpIds);
     res.json(launches);
   } catch (err) {
     next(err);

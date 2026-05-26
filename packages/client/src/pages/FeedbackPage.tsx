@@ -19,6 +19,7 @@ import { OutlinedCommentsIcon } from '@patternfly/react-icons';
 import { FeedbackCard } from '../components/feedback/FeedbackCard';
 import { FeedbackDetail } from '../components/feedback/FeedbackDetail';
 import { FeedbackFilters } from '../components/feedback/FeedbackFilters';
+import { SatisfactionBanner } from '../components/feedback/SatisfactionBanner';
 import { useFeedbackDetail, useFeedbackList } from '../hooks/useFeedback';
 
 const PAGE_SIZE = 12;
@@ -60,6 +61,7 @@ export const FeedbackPage = () => {
         </Content>
       </PageSection>
       <PageSection hasBodyWrapper={false}>
+        <SatisfactionBanner />
         <FeedbackFilters
           category={category}
           priority={priority}

@@ -120,6 +120,46 @@ export const computeHealth = (launches: LaunchRecord[]): HealthStatus => {
   return 'green';
 };
 
+type LaunchOutcome = 'passed' | 'failed_tests' | 'failed_infra' | 'in_progress';
+
+const classifyLaunch = (launch: LaunchRecord): LaunchOutcome => {
+  if (launch.status === 'IN_PROGRESS') return 'in_progress';
+  if (launch.failed > 0) return 'failed_tests';
+  const isFailed =
+    launch.jenkins_status === 'failure' ||
+    launch.status === 'FAILED' ||
+    launch.status === 'STOPPED' ||
+    launch.status === 'INTERRUPTED';
+  if (isFailed) return 'failed_infra';
+  return 'passed';
+};
+
+type RunPassRateResult = {
+  failedInfraRuns: number;
+  failedTestRuns: number;
+  passedRuns: number;
+  runPassRate: number;
+  totalRuns: number;
+};
+
+export const computeRunPassRate = (launches: LaunchRecord[]): RunPassRateResult => {
+  let passedRuns = 0;
+  let failedTestRuns = 0;
+  let failedInfraRuns = 0;
+
+  for (const launch of launches) {
+    const outcome = classifyLaunch(launch);
+    if (outcome === 'passed') passedRuns++;
+    else if (outcome === 'failed_tests') failedTestRuns++;
+    else if (outcome === 'failed_infra') failedInfraRuns++;
+  }
+
+  const totalRuns = passedRuns + failedTestRuns + failedInfraRuns;
+  const runPassRate = totalRuns > 0 ? Math.round((passedRuns / totalRuns) * 1000) / 10 : 0;
+
+  return { failedInfraRuns, failedTestRuns, passedRuns, runPassRate, totalRuns };
+};
+
 export const enrichFailedItems = async (items: TestItemRecord[]): Promise<EnrichedFailedItem[]> => {
   const enriched: EnrichedFailedItem[] = [];
   for (const item of items) {

@@ -13,51 +13,133 @@ type PassRateBarProps = {
   startTime?: number;
   launchCount?: number;
   lastLaunchPassed?: boolean;
+  passedRuns?: number;
+  failedTestRuns?: number;
+  failedInfraRuns?: number;
 };
 
-export const PassRateBar: React.FC<PassRateBarProps> = ({
-  failed,
-  lastLaunchPassed,
-  launchCount,
-  launchName,
-  passed,
+const RunSegmentBar = ({
+  failedInfraRuns,
+  failedTestRuns,
+  passedRuns,
   rate,
-  skipped,
-  startTime,
-  total,
+}: {
+  passedRuns: number;
+  failedTestRuns: number;
+  failedInfraRuns: number;
+  rate: number;
 }) => {
-  const variant =
-    rate >= 95 ? ('success' as const) : rate >= 80 ? ('warning' as const) : ('danger' as const);
+  const totalRuns = passedRuns + failedTestRuns + failedInfraRuns;
+  if (totalRuns === 0) return null;
 
-  const hasDetails = total !== undefined;
-  const isAggregate = launchCount !== undefined && launchCount > 1;
+  const greenPct = (passedRuns / totalRuns) * 100;
+  const redPct = (failedTestRuns / totalRuns) * 100;
+  const orangePct = (failedInfraRuns / totalRuns) * 100;
 
-  const tooltipLines: string[] = [];
-  if (isAggregate) {
-    tooltipLines.push(`Aggregated across ${launchCount} launches`);
-  }
-  if (hasDetails) {
-    tooltipLines.push(`Passed: ${passed} / ${total}`);
-    if (failed !== undefined) {
-      tooltipLines.push(`Failed: ${failed}`);
+  return (
+    <Flex
+      alignItems={{ default: 'alignItemsCenter' }}
+      flexWrap={{ default: 'nowrap' }}
+      gap={{ default: 'gapSm' }}
+    >
+      <FlexItem>
+        <div className="app-run-segment-bar">
+          {greenPct > 0 && (
+            <div
+              className="app-run-segment app-run-segment--passed"
+              style={{ width: `${greenPct}%` }}
+            />
+          )}
+          {redPct > 0 && (
+            <div
+              className="app-run-segment app-run-segment--failed-test"
+              style={{ width: `${redPct}%` }}
+            />
+          )}
+          {orangePct > 0 && (
+            <div
+              className="app-run-segment app-run-segment--failed-infra"
+              style={{ width: `${orangePct}%` }}
+            />
+          )}
+        </div>
+      </FlexItem>
+      <FlexItem className="app-run-segment-label">{Math.round(rate)}%</FlexItem>
+    </Flex>
+  );
+};
+
+const buildTooltipLines = (props: PassRateBarProps, hasRunStats: boolean): string[] => {
+  const {
+    failed,
+    failedInfraRuns,
+    failedTestRuns,
+    lastLaunchPassed,
+    launchCount,
+    launchName,
+    passed,
+    passedRuns,
+    rate,
+    skipped,
+    startTime,
+    total,
+  } = props;
+  const lines: string[] = [];
+
+  if (
+    hasRunStats &&
+    passedRuns !== undefined &&
+    failedTestRuns !== undefined &&
+    failedInfraRuns !== undefined
+  ) {
+    const totalRuns = passedRuns + failedTestRuns + failedInfraRuns;
+    lines.push(`Runs: ${passedRuns} passed / ${totalRuns} total`);
+    if (failedTestRuns > 0) {
+      lines.push(`Test failures: ${failedTestRuns} run${failedTestRuns > 1 ? 's' : ''}`);
     }
-    if (skipped !== undefined) {
-      tooltipLines.push(`Skipped: ${skipped}`);
+    if (failedInfraRuns > 0) {
+      lines.push(`Infra failures: ${failedInfraRuns} run${failedInfraRuns > 1 ? 's' : ''}`);
     }
-    tooltipLines.push(`Pass rate: ${rate}%`);
+    lines.push(`Run pass rate: ${Math.round(rate)}%`);
+  } else if (total !== undefined) {
+    const isAggregate = launchCount !== undefined && launchCount > 1;
+    if (isAggregate) {
+      lines.push(`Aggregated across ${launchCount} launches`);
+    }
+    lines.push(`Passed: ${passed} / ${total}`);
+    if (failed !== undefined) lines.push(`Failed: ${failed}`);
+    if (skipped !== undefined) lines.push(`Skipped: ${skipped}`);
+    lines.push(`Pass rate: ${rate}%`);
   }
+
   if (lastLaunchPassed !== undefined) {
-    tooltipLines.push(`Latest launch: ${lastLaunchPassed ? 'PASSED' : 'FAILED'}`);
+    lines.push(`Latest launch: ${lastLaunchPassed ? 'PASSED' : 'FAILED'}`);
   }
   if (launchName) {
-    tooltipLines.push('');
-    tooltipLines.push(`Latest: ${launchName}`);
+    lines.push('', `Latest: ${launchName}`);
   }
   if (startTime) {
-    tooltipLines.push(`Last ran: ${new Date(startTime).toLocaleString()}`);
+    lines.push(`Last ran: ${new Date(startTime).toLocaleString()}`);
   }
+  return lines;
+};
 
-  const bar = (
+export const PassRateBar: React.FC<PassRateBarProps> = props => {
+  const { failedInfraRuns, failedTestRuns, lastLaunchPassed, passedRuns, rate } = props;
+
+  const hasRunStats =
+    passedRuns !== undefined && failedTestRuns !== undefined && failedInfraRuns !== undefined;
+
+  const tooltipLines = buildTooltipLines(props, hasRunStats);
+
+  const bar = hasRunStats ? (
+    <RunSegmentBar
+      failedInfraRuns={failedInfraRuns}
+      failedTestRuns={failedTestRuns}
+      passedRuns={passedRuns}
+      rate={rate}
+    />
+  ) : (
     <Flex
       alignItems={{ default: 'alignItemsCenter' }}
       flexWrap={{ default: 'nowrap' }}
@@ -77,13 +159,19 @@ export const PassRateBar: React.FC<PassRateBarProps> = ({
           className="app-min-w-120"
           measureLocation={ProgressMeasureLocation.outside}
           value={rate}
-          variant={variant}
+          variant={
+            rate >= 95
+              ? ('success' as const)
+              : rate >= 80
+                ? ('warning' as const)
+                : ('danger' as const)
+          }
         />
       </FlexItem>
     </Flex>
   );
 
-  if (!hasDetails) {
+  if (tooltipLines.length === 0) {
     return bar;
   }
 

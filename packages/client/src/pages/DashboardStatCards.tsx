@@ -74,13 +74,13 @@ export const DashboardStatCards = ({
     },
     {
       colorClass: undefined,
-      help: 'Total tests across latest launches.',
+      help: 'Total tests across all launches in this time range.',
       label: 'Total Tests',
       value: stats.totalTests,
     },
     {
       colorClass: 'app-text-subtle',
-      help: 'Tests skipped in latest launches. Excluded from pass rate.',
+      help: 'Tests skipped across all launches in this time range. Excluded from pass rate.',
       label: 'Skipped',
       value: stats.skippedTests,
     },

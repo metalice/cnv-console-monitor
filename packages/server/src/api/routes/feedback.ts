@@ -13,6 +13,7 @@ import {
   exportFeedbackCsv,
   getFeedbackById,
   getFeedbackStats,
+  getPendingSatisfaction,
   getResponseCountsForFeedback,
   getResponses,
   getVoteCount,
@@ -175,6 +176,27 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 router.get('/stats', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     res.json(await getFeedbackStats());
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/my-pending-satisfaction', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const email = req.user?.email;
+    if (!email) {
+      res.json([]);
+      return;
+    }
+    const items = await getPendingSatisfaction(email);
+    res.json(
+      items.map(item => ({
+        category: item.category,
+        description: item.description.substring(0, 100),
+        id: item.id,
+        status: item.status,
+      })),
+    );
   } catch (err) {
     next(err);
   }

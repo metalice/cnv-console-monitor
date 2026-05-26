@@ -14,6 +14,9 @@ const MyWorkPage = React.lazy(() =>
 const LaunchDetailPage = React.lazy(() =>
   import('./pages/LaunchDetailPage').then(mod => ({ default: mod.LaunchDetailPage })),
 );
+const GroupRunsPage = React.lazy(() =>
+  import('./pages/GroupRunsPage').then(mod => ({ default: mod.GroupRunsPage })),
+);
 const FailuresPage = React.lazy(() =>
   import('./pages/FailuresPage').then(mod => ({ default: mod.FailuresPage })),
 );
@@ -72,6 +75,7 @@ const App: React.FC = () => (
         <Route element={<DashboardPage />} path="/" />
         <Route element={<MyWorkPage />} path="/my-work" />
         <Route element={<LaunchDetailPage />} path="/launch/:launchId" />
+        <Route element={<GroupRunsPage />} path="/group" />
         <Route element={<FailuresPage />} path="/failures" />
         <Route element={<TrendsPage />} path="/trends" />
         <Route element={<FlakyTestsPage />} path="/flaky" />

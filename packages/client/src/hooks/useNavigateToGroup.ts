@@ -12,12 +12,17 @@ export const useNavigateToGroup = () => {
       if (!rpId) {
         return;
       }
-      const launches = group.launches ?? [];
-      if (launches.length > 1) {
-        const ids = launches.map(launch => launch.rp_id).join(',');
-        navigate(
-          `/launch/${rpId}?launches=${ids}&version=${encodeURIComponent(group.cnvVersion)}&tier=${encodeURIComponent(group.tier)}`,
-        );
+      const ids = group.launchIds ?? group.launches?.map(launch => launch.rp_id) ?? [];
+      if (ids.length > 1) {
+        const params = new URLSearchParams({
+          launches: ids.join(','),
+          tier: group.tier,
+          version: group.cnvVersion,
+        });
+        if (group.component) {
+          params.set('component', group.component);
+        }
+        navigate(`/group?${params.toString()}`);
       } else {
         navigate(`/launch/${rpId}`);
       }

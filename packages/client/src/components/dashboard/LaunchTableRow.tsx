@@ -63,15 +63,23 @@ export const LaunchTableRow = ({
       <Td className="app-cell-nowrap" dataLabel="Pass Rate">
         <PassRateBar
           failed={group.failedTests}
+          failedInfraRuns={group.failedInfraRuns}
+          failedTestRuns={group.failedTestRuns}
           lastLaunchPassed={group.latestLaunch.status === 'PASSED'}
           launchCount={group.launchCount ?? group.launches?.length ?? 1}
           launchName={group.latestLaunch.name}
           passed={group.passedTests}
-          rate={group.passRate}
+          passedRuns={group.passedRuns}
+          rate={group.runPassRate ?? group.passRate}
           skipped={group.skippedTests}
           startTime={group.latestLaunch.start_time}
           total={group.totalTests}
         />
+      </Td>
+    )}
+    {vis('runs') && (
+      <Td className="app-cell-nowrap app-text-center" dataLabel="Runs">
+        {group.launchCount ?? group.launchIds?.length ?? 1}
       </Td>
     )}
     {vis('tests') && (

@@ -121,6 +121,16 @@ export const getLaunchByRpId = async (rpId: number): Promise<LaunchRecord | unde
   return row ? toLaunchRecord(row) : undefined;
 };
 
+export const getLaunchesByRpIds = async (rpIds: number[]): Promise<LaunchRecord[]> => {
+  if (rpIds.length === 0) return [];
+  const rows = await launches()
+    .createQueryBuilder('l')
+    .where('l.rp_id IN (:...rpIds)', { rpIds })
+    .orderBy('l.start_time', 'DESC')
+    .getMany();
+  return rows.map(toLaunchRecord);
+};
+
 export const getLaunchCount = async (): Promise<number> => launches().count();
 
 export const getDistinctComponents = async (): Promise<string[]> => {

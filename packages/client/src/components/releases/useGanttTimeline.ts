@@ -12,7 +12,7 @@ import {
 } from './ganttConstants';
 
 const PAST_RATIO = 0.3;
-const MIN_WIDTH = 1200;
+const FALLBACK_WIDTH = 1200;
 
 type Marker = { x: number; label: string };
 
@@ -35,15 +35,22 @@ const BIWEEKLY = 14;
 const MONTHLY = 28;
 const HALF_YEAR = 180;
 
-export const useGanttTimeline = (zoom: ZoomLevel, activeReleases: ReleaseInfo[]): GanttTimeline => {
+export const useGanttTimeline = (
+  zoom: ZoomLevel,
+  activeReleases: ReleaseInfo[],
+  containerWidth: number,
+): GanttTimeline => {
+  const baseWidth = containerWidth > 0 ? containerWidth : FALLBACK_WIDTH;
+
   const { dayMarkers, monthMarkers, pxPerDay, timelineStart, todayPos, totalWidth } =
     useMemo(() => {
       const today = toDay(new Date());
       const zoomDays = ZOOM_DAYS[zoom];
-      const start = today - Math.floor(zoomDays * PAST_RATIO) * DAY_MS;
-      const end = today + Math.ceil(zoomDays * (1 - PAST_RATIO)) * DAY_MS;
-      const pixelPerDay = MIN_WIDTH / zoomDays;
-      const width = Math.max(MIN_WIDTH, zoomDays * pixelPerDay);
+      const pixelPerDay = FALLBACK_WIDTH / zoomDays;
+      const visibleDays = Math.ceil(baseWidth / pixelPerDay);
+      const start = today - Math.floor(visibleDays * PAST_RATIO) * DAY_MS;
+      const end = today + Math.ceil(visibleDays * (1 - PAST_RATIO)) * DAY_MS;
+      const width = baseWidth;
 
       const months: Marker[] = [];
       const cursor = new Date(start);
@@ -81,7 +88,7 @@ export const useGanttTimeline = (zoom: ZoomLevel, activeReleases: ReleaseInfo[])
         todayPos: ((today - start) / DAY_MS) * pixelPerDay,
         totalWidth: width,
       };
-    }, [zoom]);
+    }, [zoom, baseWidth]);
 
   const EXTRA_PADDING = 10;
   const svgHeight = HEADER_HEIGHT + activeReleases.length * ROW_HEIGHT + EXTRA_PADDING;
