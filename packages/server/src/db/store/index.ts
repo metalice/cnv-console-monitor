@@ -63,6 +63,7 @@ export {
   getLastPassedLaunchTimes,
   getLaunchByRpId,
   getLaunchCount,
+  getLaunchesByRpIds,
   getLaunchesInRange,
   getLaunchesSince,
   getLaunchesWithoutComponent,

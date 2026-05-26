@@ -26,6 +26,16 @@ const JENKINS_MAP = new Map<string, BadgeConfig>([
 ]);
 
 export const StatusBadge = ({ rpStatus, status }: StatusBadgeProps) => {
+  if (rpStatus === 'INFRA') {
+    return (
+      <Tooltip content="Job failed but no test failures — likely infrastructure issue">
+        <Label color="orange" icon={<ExclamationTriangleIcon />}>
+          Infra
+        </Label>
+      </Tooltip>
+    );
+  }
+
   const jenkinsInfo = JENKINS_MAP.get(status.toLowerCase());
 
   if (jenkinsInfo) {

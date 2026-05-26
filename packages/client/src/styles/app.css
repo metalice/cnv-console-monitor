@@ -308,6 +308,104 @@
 .app-min-w-120 {
   min-width: 120px;
 }
+
+/* ─── Status Matrix ─── */
+
+.app-matrix-scroll {
+  overflow-x: auto;
+}
+
+.app-status-matrix {
+  border-collapse: separate;
+  border-spacing: 4px;
+  width: 100%;
+}
+
+.app-matrix-header {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  padding: 4px 8px;
+  white-space: nowrap;
+  color: var(--pf-t--global--text--color--subtle);
+}
+
+.app-matrix-row-label {
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 4px 8px;
+}
+
+.app-matrix-cell {
+  text-align: center;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  width: 100%;
+  transition: opacity 0.15s;
+}
+
+.app-matrix-cell:hover {
+  opacity: 0.8;
+}
+
+.app-matrix-cell-success {
+  background: var(--pf-t--global--color--status--success--default);
+  color: #fff;
+}
+
+.app-matrix-cell-danger {
+  background: var(--pf-t--global--color--status--danger--default);
+  color: #fff;
+}
+
+.app-matrix-cell-warning {
+  background: var(--pf-t--global--color--status--warning--default);
+  color: #fff;
+}
+
+.app-matrix-cell-empty {
+  background: var(--pf-t--global--background--color--secondary--default);
+  cursor: default;
+}
+
+/* ─── Run Segment Bar ─── */
+
+.app-run-segment-bar {
+  display: flex;
+  height: 10px;
+  width: 80px;
+  min-width: 80px;
+  max-width: 80px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--pf-t--global--background--color--secondary--default);
+}
+
+.app-run-segment {
+  height: 100%;
+}
+
+.app-run-segment--passed {
+  background: var(--pf-t--global--color--status--success--default);
+}
+
+.app-run-segment--failed-test {
+  background: var(--pf-t--global--color--status--danger--default);
+}
+
+.app-run-segment--failed-infra {
+  background: var(--pf-t--global--color--status--warning--default);
+}
+
+.app-run-segment-label {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .app-min-w-100 {
   min-width: 100px;
 }

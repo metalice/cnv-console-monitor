@@ -31,22 +31,29 @@ export const LaunchTableHead = ({ getSortParams, showComponentCol, vis }: Launch
           sort={getSortParams(4)}
         />
       )}
-      {vis('tests') && <ThWithHelp help="Passed / Total" label="Tests" sort={getSortParams(5)} />}
+      {vis('runs') && (
+        <ThWithHelp
+          help="Number of launches in this time range"
+          label="Runs"
+          sort={getSortParams(5)}
+        />
+      )}
+      {vis('tests') && <ThWithHelp help="Passed / Total" label="Tests" sort={getSortParams(6)} />}
       {vis('failed') && (
-        <ThWithHelp help="Failed test count" label="Failed" sort={getSortParams(6)} />
+        <ThWithHelp help="Failed test count" label="Failed" sort={getSortParams(7)} />
       )}
       {vis('skipped') && (
         <ThWithHelp
           help="Skipped test count (excluded from pass rate)"
           label="Skipped"
-          sort={getSortParams(7)}
+          sort={getSortParams(8)}
         />
       )}
       {vis('lastRun') && (
         <ThWithHelp
           help="Start time of the latest launch"
           label="Last Run"
-          sort={getSortParams(8)}
+          sort={getSortParams(9)}
         />
       )}
       {vis('rp') && <ThWithHelp help="Link to ReportPortal" label="RP" />}

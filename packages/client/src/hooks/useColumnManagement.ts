@@ -24,7 +24,9 @@ export const useColumnManagement = (tableId: string, allColumns: ColumnDef[]) =>
     initializedRef.current = true;
     const saved = preferences.tableColumns?.[tableId];
     if (saved?.length) {
-      return saved.filter((id: string) => allColumns.some(column => column.id === id));
+      const validSaved = saved.filter((id: string) => allColumns.some(column => column.id === id));
+      const newDefaults = defaultIds.filter(id => !saved.includes(id));
+      return [...validSaved, ...newDefaults];
     }
     return defaultIds;
   }, [loaded, defaultIds, tableId, allColumns, preferences.tableColumns]);

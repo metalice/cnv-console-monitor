@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { JiraCreateModal } from '../components/modals/JiraCreateModal';
 import { JiraLinkModal } from '../components/modals/JiraLinkModal';
@@ -10,7 +10,20 @@ import { useLaunchDetail } from './useLaunchDetail';
 
 export const LaunchDetailPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const detail = useLaunchDetail();
+
+  const state = location.state as { fromGroup?: boolean; groupParams?: string } | null;
+  const fromGroup = state?.fromGroup ?? false;
+  const groupParams = state?.groupParams ?? '';
+
+  const handleNavigateBack = () => {
+    if (fromGroup && groupParams) {
+      navigate(`/group?${groupParams}`);
+    } else {
+      navigate('/');
+    }
+  };
 
   const subtitle = detail.items
     ? detail.isGroupMode
@@ -23,13 +36,14 @@ export const LaunchDetailPage = () => {
       <LaunchDetailHeader
         autoAnalysis={detail.autoAnalysis}
         config={detail.config}
+        fromGroup={fromGroup}
         isGroupMode={detail.isGroupMode}
         launchRpId={detail.launchRpId}
         patternAnalysis={detail.patternAnalysis}
         subtitle={subtitle}
         title={detail.title}
         uniqueAnalysis={detail.uniqueAnalysis}
-        onNavigateBack={() => navigate('/')}
+        onNavigateBack={handleNavigateBack}
       />
 
       <LaunchDetailContent

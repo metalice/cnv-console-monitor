@@ -177,8 +177,8 @@ export const useDashboardFilters = (
 
     const latestTestTotals = filteredGroups.reduce(
       (acc, group) => ({
-        skipped: acc.skipped + group.latestLaunch.skipped,
-        total: acc.total + group.latestLaunch.total,
+        skipped: acc.skipped + group.skippedTests,
+        total: acc.total + group.totalTests,
       }),
       { skipped: 0, total: 0 },
     );

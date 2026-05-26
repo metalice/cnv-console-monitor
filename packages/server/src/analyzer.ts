@@ -10,6 +10,7 @@ import {
 } from './db/store';
 import {
   computeHealth,
+  computeRunPassRate,
   type EnrichedFailedItem,
   enrichFailedItems,
   type HealthStatus,
@@ -31,6 +32,10 @@ export type LaunchGroup = {
   failedTests: number;
   skippedTests: number;
   passRate: number;
+  runPassRate: number;
+  passedRuns: number;
+  failedTestRuns: number;
+  failedInfraRuns: number;
   failedItems: TestItemRecord[];
   enrichedFailedItems: EnrichedFailedItem[];
   lastPassedTime: number | null;
@@ -162,19 +167,24 @@ export const groupLaunches = async (
     const passedTests = sorted.reduce((sum, launch) => sum + launch.passed, 0);
     const skippedTests = sorted.reduce((sum, launch) => sum + launch.skipped, 0);
     const activeTests = totalTests - skippedTests;
+    const runStats = computeRunPassRate(sorted);
 
     result.push({
       cnvVersion: version,
       component: latest.component,
       enrichedFailedItems,
+      failedInfraRuns: runStats.failedInfraRuns,
       failedItems,
+      failedTestRuns: runStats.failedTestRuns,
       failedTests: sorted.reduce((sum, launch) => sum + launch.failed, 0),
       health: computeHealth(sorted),
       lastPassedTime,
       latestLaunch: latest,
       launches: sorted,
+      passedRuns: runStats.passedRuns,
       passedTests,
       passRate: activeTests > 0 ? Math.round((passedTests / activeTests) * 1000) / 10 : 0,
+      runPassRate: runStats.runPassRate,
       skippedTests,
       tier: `${tier}${_variant !== 'default' ? ` ${_variant}` : ''}`,
       totalTests,

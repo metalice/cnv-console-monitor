@@ -8,6 +8,7 @@ export const DASHBOARD_COLUMNS: ColumnDef[] = [
   { id: 'component', isDefault: false, title: 'Component' },
   { id: 'status', title: 'Status' },
   { id: 'passRate', title: 'Pass Rate' },
+  { id: 'runs', title: 'Runs' },
   { id: 'tests', title: 'Tests' },
   { id: 'failed', title: 'Failed' },
   { id: 'skipped', isDefault: false, title: 'Skipped' },
@@ -21,10 +22,11 @@ export const SORT_ACCESSORS: Record<number, (g: LaunchGroup) => string | number 
   2: group => group.component ?? '',
   3: group => group.latestLaunch.status,
   4: group => group.passRate,
-  5: group => group.totalTests,
-  6: group => group.failedTests,
-  7: group => group.skippedTests,
-  8: group => group.latestLaunch.start_time,
+  5: group => group.launchCount ?? group.launchIds?.length ?? 1,
+  6: group => group.totalTests,
+  7: group => group.failedTests,
+  8: group => group.skippedTests,
+  9: group => group.latestLaunch.start_time,
 };
 
 export const fmtTime = (timestamp: number): string => {
