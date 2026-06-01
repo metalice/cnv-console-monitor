@@ -1187,6 +1187,33 @@
   margin: 1px;
 }
 
+.app-streak-cell--failed {
+  background: var(--pf-t--global--color--status--danger--default);
+}
+
+.app-streak-cell--passed {
+  background: var(--pf-t--global--color--status--success--default);
+}
+
+.app-flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-matrix-cell {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--pf-t--global--border--radius--small);
+}
+
+.app-quarantine-drawer-panel {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow-y: auto;
+}
+
 /* ─── Jira search results ─── */
 
 .app-jira-search-results {
@@ -3754,6 +3781,20 @@
   display: flex;
   gap: var(--pf-t--global--spacer--xs);
   flex-wrap: wrap;
+}
+
+.app-feedback-card--unread {
+  border-left: 3px solid var(--pf-t--global--color--status--info--default);
+}
+
+.app-feedback-unread-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pf-t--global--color--status--info--default);
+  margin-right: 6px;
+  vertical-align: middle;
 }
 
 .app-feedback-card-title {

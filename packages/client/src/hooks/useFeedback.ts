@@ -10,6 +10,8 @@ import {
   fetchFeedbackById,
   fetchFeedbackList,
   fetchPendingSatisfaction,
+  fetchUnreadFeedbackCount,
+  markFeedbackAsRead,
   respondToFeedback,
   submitFeedback,
   unvoteFeedback,
@@ -101,6 +103,25 @@ export const useSubmitSatisfaction = () => {
       updateFeedbackItem(id, { satisfaction }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['feedback', 'pending-satisfaction'] });
+    },
+  });
+};
+
+export const useUnreadFeedbackCount = () =>
+  useQuery({
+    queryFn: fetchUnreadFeedbackCount,
+    queryKey: ['feedback', 'unread-count'],
+    refetchInterval: ONE_MINUTE_MS,
+    staleTime: ONE_MINUTE_MS,
+  });
+
+export const useMarkFeedbackRead = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => markFeedbackAsRead(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['feedback', 'unread-count'] });
+      void queryClient.invalidateQueries({ queryKey: ['feedback', 'list'] });
     },
   });
 };

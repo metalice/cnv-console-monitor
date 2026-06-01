@@ -14,11 +14,14 @@ import {
   getFeedbackById,
   getFeedbackStats,
   getPendingSatisfaction,
+  getReadIdsForUser,
   getResponseCountsForFeedback,
   getResponses,
+  getUnreadCountForUser,
   getVoteCount,
   getVoteCountsForFeedback,
   listFeedback,
+  markFeedbackRead,
   removeVote,
   searchSimilarFeedback,
   updateFeedback,
@@ -149,18 +152,21 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     );
 
     const feedbackIds = result.items.map(item => item.id);
-    const [voteCounts, responseCounts] = await Promise.all([
+    const userEmail = req.user?.email ?? '';
+    const [voteCounts, responseCounts, readIds] = await Promise.all([
       getVoteCountsForFeedback(feedbackIds),
       getResponseCountsForFeedback(feedbackIds),
+      userEmail ? getReadIdsForUser(userEmail, feedbackIds) : Promise.resolve(new Set<number>()),
     ]);
 
-    const items = result.items.map(item =>
-      mapFeedbackToDto(item, {
+    const items = result.items.map(item => ({
+      ...mapFeedbackToDto(item, {
         responseCount: responseCounts.get(item.id) ?? 0,
         userHasVoted: result.votedIds.has(item.id),
         voteCount: voteCounts.get(item.id) ?? 0,
       }),
-    );
+      isRead: readIds.has(item.id),
+    }));
 
     res.json({
       items,
@@ -168,6 +174,20 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       pageSize: result.pageSize,
       total: result.total,
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/unread-count', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const email = req.user?.email;
+    if (!email) {
+      res.json({ count: 0 });
+      return;
+    }
+    const count = await getUnreadCountForUser(email);
+    res.json({ count });
   } catch (err) {
     next(err);
   }
@@ -361,6 +381,23 @@ router.delete('/:id/vote', async (req: Request, res: Response, next: NextFunctio
 
     const voteCount = await getVoteCount(id);
     res.json({ success: true, voteCount });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/:id/read', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = parseIntParam(req.params.id, 'id', res);
+    if (id === null) return;
+
+    const userEmail = req.user?.email;
+    if (!userEmail) {
+      res.json({ success: false });
+      return;
+    }
+    await markFeedbackRead(id, userEmail);
+    res.json({ success: true });
   } catch (err) {
     next(err);
   }

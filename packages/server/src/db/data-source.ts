@@ -10,6 +10,7 @@ import { AICorrection } from './entities/AICorrection';
 import { ComponentMapping } from './entities/ComponentMapping';
 import { EditActivity } from './entities/EditActivity';
 import { FeedbackEntity } from './entities/FeedbackEntity';
+import { FeedbackReadEntity } from './entities/FeedbackReadEntity';
 import { FeedbackResponseEntity } from './entities/FeedbackResponseEntity';
 import { FeedbackVoteEntity } from './entities/FeedbackVoteEntity';
 import { FileDraft } from './entities/FileDraft';
@@ -67,6 +68,9 @@ import { AddSubscriptionType1709000000031 } from './migrations/1709000000031-Add
 import { AddFeedback1709000000032 } from './migrations/1709000000032-AddFeedback';
 import { AddJobInsight1709000000033 } from './migrations/1709000000033-AddJobInsight';
 import { AddReportGeneratedBy1709000000034 } from './migrations/1709000000034-AddReportGeneratedBy';
+import { AddQuarantineEnrichment1709000000035 } from './migrations/1709000000035-AddQuarantineEnrichment';
+import { AddFeedbackReads1709000000036 } from './migrations/1709000000036-AddFeedbackReads';
+import { AddQuarantineDetection1709000000037 } from './migrations/1709000000037-AddQuarantineDetection';
 
 export const AppDataSource = new DataSource({
   entities: [
@@ -92,6 +96,7 @@ export const AppDataSource = new DataSource({
     FileDraft,
     EditActivity,
     FeedbackEntity,
+    FeedbackReadEntity,
     FeedbackVoteEntity,
     FeedbackResponseEntity,
     TeamMemberEntity,
@@ -136,6 +141,9 @@ export const AppDataSource = new DataSource({
     AddFeedback1709000000032,
     AddJobInsight1709000000033,
     AddReportGeneratedBy1709000000034,
+    AddQuarantineEnrichment1709000000035,
+    AddFeedbackReads1709000000036,
+    AddQuarantineDetection1709000000037,
   ],
   synchronize: false,
   type: 'postgres',

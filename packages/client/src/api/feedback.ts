@@ -4,7 +4,6 @@ import type {
   Feedback,
   FeedbackListResponse,
   FeedbackResponseEntry,
-  FeedbackStats,
   UpdateFeedbackRequest,
 } from '@cnv-monitor/shared';
 
@@ -34,8 +33,6 @@ export const fetchFeedbackList = (params?: {
 
 export const fetchFeedbackById = (id: number): Promise<Feedback> => apiFetch(`/feedback/${id}`);
 
-export const fetchFeedbackStats = (): Promise<FeedbackStats> => apiFetch('/feedback/stats');
-
 export const updateFeedbackItem = (id: number, data: UpdateFeedbackRequest): Promise<Feedback> =>
   apiFetch(`/feedback/${id}`, { body: JSON.stringify(data), method: 'PATCH' });
 
@@ -59,6 +56,12 @@ type PendingSatisfactionItem = {
 
 export const fetchPendingSatisfaction = (): Promise<PendingSatisfactionItem[]> =>
   apiFetch('/feedback/my-pending-satisfaction');
+
+export const fetchUnreadFeedbackCount = (): Promise<{ count: number }> =>
+  apiFetch('/feedback/unread-count');
+
+export const markFeedbackAsRead = (id: number): Promise<{ success: boolean }> =>
+  apiPost(`/feedback/${id}/read`, {});
 
 export const searchSimilarFeedback = (query: string, category?: string): Promise<Feedback[]> => {
   const search = new URLSearchParams({ q: query });

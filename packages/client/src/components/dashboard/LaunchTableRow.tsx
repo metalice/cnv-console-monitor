@@ -53,8 +53,18 @@ export const LaunchTableRow = ({
           <LaunchProgress launchRpId={group.latestLaunch.rp_id} />
         ) : (
           <StatusBadge
-            rpStatus={group.latestLaunch.status}
-            status={group.latestLaunch.jenkins_status ?? group.latestLaunch.status}
+            rpStatus={
+              group.failedInfraRuns && group.failedInfraRuns > 0 && !group.failedTestRuns
+                ? 'INFRA'
+                : undefined
+            }
+            status={
+              group.failedTestRuns && group.failedTestRuns > 0
+                ? 'FAILED'
+                : group.failedInfraRuns && group.failedInfraRuns > 0
+                  ? 'FAILED'
+                  : 'PASSED'
+            }
           />
         )}
       </Td>

@@ -2,6 +2,7 @@ import { type NextFunction, type Request, type Response, Router } from 'express'
 
 import { CreateQuarantineSchema, ResolveQuarantineSchema } from '@cnv-monitor/shared';
 
+import { mapQuarantineLogToDto, mapQuarantineToDto } from '../../db/mappers/quarantine';
 import {
   addQuarantineLog,
   getQuarantineById,
@@ -11,16 +12,22 @@ import {
   getQuarantineStats,
   updateQuarantineStatus,
 } from '../../db/store';
+
+import analyticsRouter from './quarantine-analytics';
+
 const router = Router();
+
+router.use('/analytics', analyticsRouter);
 
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const status = (req.query.status as string) || undefined;
     const component = (req.query.component as string) || undefined;
+    const source = (req.query.source as string) || undefined;
     const limit = parseInt(req.query.limit as string) || 50;
     const offset = parseInt(req.query.offset as string) || 0;
-    const result = await getQuarantines({ component, limit, offset, status });
-    res.json(result);
+    const result = await getQuarantines({ component, limit, offset, source, status });
+    res.json({ items: result.items.map(mapQuarantineToDto), total: result.total });
   } catch (err) {
     next(err);
   }
@@ -39,7 +46,7 @@ router.get('/history', async (req: Request, res: Response, next: NextFunction) =
   try {
     const days = parseInt(req.query.days as string) || 30;
     const history = await getQuarantineHistory(days);
-    res.json(history);
+    res.json(history.map(mapQuarantineToDto));
   } catch (err) {
     next(err);
   }
@@ -53,8 +60,7 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
       return;
     }
     const logs = await getQuarantineLogs(q.id);
-    // eslint-disable-next-line @typescript-eslint/no-misused-spread -- TypeORM entity spread is safe here for JSON serialization
-    res.json({ ...q, logs });
+    res.json({ ...mapQuarantineToDto(q), logs: logs.map(mapQuarantineLogToDto) });
   } catch (err) {
     next(err);
   }

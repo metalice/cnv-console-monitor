@@ -130,8 +130,12 @@ const main = async (): Promise<void> => {
       const oneHour = 60 * 60 * 1000;
       setTimeout(async () => {
         try {
-          const { checkQuarantineSLA } = await import('./services/QuarantineService');
+          const { checkAutoUnquarantine, checkQuarantineSLA } =
+            await import('./services/QuarantineService');
+          const { detectQuarantinedTests } = await import('./services/QuarantineDetectionService');
           await checkQuarantineSLA();
+          await checkAutoUnquarantine();
+          await detectQuarantinedTests();
         } catch (err) {
           log.error({ err }, 'Quarantine SLA check failed');
         }

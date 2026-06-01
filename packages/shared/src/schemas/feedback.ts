@@ -72,6 +72,7 @@ export const FeedbackSchema = z.object({
   createdAt: z.string(),
   description: z.string(),
   id: z.number(),
+  isRead: z.boolean().optional(),
   pageUrl: z.string(),
   priority: FeedbackPrioritySchema.nullish(),
   responseCount: z.number().default(0),

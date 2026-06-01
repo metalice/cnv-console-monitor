@@ -1,6 +1,12 @@
 import axios, { type AxiosInstance } from 'axios';
 
-import type { GitFileContent, GitProvider, GitPRResult, GitTreeEntry } from './git-provider';
+import type {
+  GitFileContent,
+  GitPRInfo,
+  GitProvider,
+  GitPRResult,
+  GitTreeEntry,
+} from './git-provider';
 
 export class GitHubProvider implements GitProvider {
   private client: AxiosInstance;
@@ -99,6 +105,25 @@ export class GitHubProvider implements GitProvider {
       name: item.path.split('/').pop() || item.path,
       path: item.path,
       type: item.type === 'tree' ? ('tree' as const) : ('blob' as const),
+    }));
+  }
+
+  async listRecentPRs(_baseBranch: string, days: number): Promise<GitPRInfo[]> {
+    const since = new Date(Date.now() - days * 86_400_000).toISOString();
+    const res = await this.client.get(`/repos/${this.owner}/${this.repo}/pulls`, {
+      params: { direction: 'desc', per_page: 30, since, sort: 'updated', state: 'all' },
+    });
+    const prs = res.data as {
+      html_url: string;
+      number: number;
+      state: string;
+      title: string;
+    }[];
+    return prs.map(pr => ({
+      number: pr.number,
+      state: pr.state,
+      title: pr.title,
+      url: pr.html_url,
     }));
   }
 }

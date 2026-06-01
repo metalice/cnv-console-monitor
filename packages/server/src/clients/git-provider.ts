@@ -16,6 +16,13 @@ export type GitPRResult = {
   title: string;
 };
 
+export type GitPRInfo = {
+  number: number;
+  state: string;
+  title: string;
+  url: string;
+};
+
 export type GitProvider = {
   fetchTree(branch: string): Promise<GitTreeEntry[]>;
   fetchFileContent(path: string, branch: string): Promise<GitFileContent>;
@@ -27,6 +34,7 @@ export type GitProvider = {
     title: string;
     description: string;
   }): Promise<GitPRResult>;
+  listRecentPRs?(baseBranch: string, days: number): Promise<GitPRInfo[]>;
 };
 
 export const createGitProvider = async (

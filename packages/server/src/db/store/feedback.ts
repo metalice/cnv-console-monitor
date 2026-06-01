@@ -1,9 +1,11 @@
 import { AppDataSource } from '../data-source';
 import { FeedbackEntity } from '../entities/FeedbackEntity';
+import { FeedbackReadEntity } from '../entities/FeedbackReadEntity';
 import { FeedbackResponseEntity } from '../entities/FeedbackResponseEntity';
 import { FeedbackVoteEntity } from '../entities/FeedbackVoteEntity';
 
 const feedbackRepo = () => AppDataSource.getRepository(FeedbackEntity);
+const readRepo = () => AppDataSource.getRepository(FeedbackReadEntity);
 const voteRepo = () => AppDataSource.getRepository(FeedbackVoteEntity);
 const responseRepo = () => AppDataSource.getRepository(FeedbackResponseEntity);
 
@@ -287,4 +289,33 @@ export const exportFeedbackCsv = async (): Promise<string> => {
   });
 
   return [header, ...rows].join('\n');
+};
+
+export const markFeedbackRead = async (feedbackId: number, userEmail: string): Promise<void> => {
+  await readRepo()
+    .createQueryBuilder()
+    .insert()
+    .into(FeedbackReadEntity)
+    .values({ feedback_id: feedbackId, user_email: userEmail })
+    .orIgnore()
+    .execute();
+};
+
+export const getUnreadCountForUser = async (userEmail: string): Promise<number> => {
+  const total = await feedbackRepo().count();
+  const readCount = await readRepo().count({ where: { user_email: userEmail } });
+  return Math.max(0, total - readCount);
+};
+
+export const getReadIdsForUser = async (
+  userEmail: string,
+  feedbackIds: number[],
+): Promise<Set<number>> => {
+  if (feedbackIds.length === 0) return new Set<number>();
+  const reads = await readRepo()
+    .createQueryBuilder('r')
+    .where('r.user_email = :email', { email: userEmail })
+    .andWhere('r.feedback_id IN (:...ids)', { ids: feedbackIds })
+    .getMany();
+  return new Set<number>(reads.map(read => read.feedback_id));
 };
