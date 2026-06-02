@@ -81,7 +81,7 @@ export const createApp = (): express.Application => {
 
   const apiLimiter = rateLimit({
     legacyHeaders: false,
-    max: 200,
+    max: 500,
     standardHeaders: true,
     windowMs: 60_000,
   });

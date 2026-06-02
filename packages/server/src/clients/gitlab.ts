@@ -2,7 +2,13 @@ import https from 'https';
 
 import axios, { type AxiosInstance } from 'axios';
 
-import type { GitFileContent, GitProvider, GitPRResult, GitTreeEntry } from './git-provider';
+import type {
+  GitFileContent,
+  GitPRInfo,
+  GitProvider,
+  GitPRResult,
+  GitTreeEntry,
+} from './git-provider';
 
 const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 
@@ -104,5 +110,24 @@ export class GitLabProvider implements GitProvider {
     }
 
     return entries;
+  }
+
+  async listRecentPRs(_baseBranch: string, days: number): Promise<GitPRInfo[]> {
+    const since = new Date(Date.now() - days * 86_400_000).toISOString();
+    const res = await this.client.get(`/projects/${this.projectId}/merge_requests`, {
+      params: { order_by: 'updated_at', per_page: 30, scope: 'all', updated_after: since },
+    });
+    const mrs = res.data as {
+      iid: number;
+      state: string;
+      title: string;
+      web_url: string;
+    }[];
+    return mrs.map(mergeReq => ({
+      number: mergeReq.iid,
+      state: mergeReq.state,
+      title: mergeReq.title,
+      url: mergeReq.web_url,
+    }));
   }
 }

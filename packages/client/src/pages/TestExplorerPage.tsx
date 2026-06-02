@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import type { TreeNode } from '@cnv-monitor/shared';
 
@@ -17,6 +17,9 @@ import {
   Label,
   PageSection,
   Spinner,
+  Tab,
+  Tabs,
+  TabTitleText,
   Toolbar,
   ToolbarContent,
   ToolbarGroup,
@@ -48,7 +51,7 @@ import { EditActivitySection } from '../components/test-explorer/EditActivitySec
 import { FileDetail } from '../components/test-explorer/FileDetail';
 import { FileTree } from '../components/test-explorer/FileTree';
 import { GenerateProgressBanner } from '../components/test-explorer/GenerateProgressBanner';
-import { QuarantineDashboard } from '../components/test-explorer/QuarantineDashboard';
+import { QuarantineTab } from '../components/test-explorer/quarantine';
 import { CreateQuarantineModal } from '../components/test-explorer/QuarantineModal';
 import { SubmitDraftsModal } from '../components/test-explorer/SubmitDraftsModal';
 import { SyncProgressBanner } from '../components/test-explorer/SyncProgressBanner';
@@ -79,6 +82,22 @@ export const TestExplorerPage: React.FC = () => {
   const [quarantineTarget, setQuarantineTarget] = useState<TreeNode | null>(null);
   const [quarantineOpen, setQuarantineOpen] = useState(false);
   const [submitDraftsOpen, setSubmitDraftsOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') === 'quarantine' ? 'quarantine' : 'documentation';
+  const setActiveTab = useCallback(
+    (tab: string) => {
+      setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        if (tab === 'documentation') {
+          next.delete('tab');
+        } else {
+          next.set('tab', tab);
+        }
+        return next;
+      });
+    },
+    [setSearchParams],
+  );
 
   const { data: draftPaths } = useQuery({
     queryFn: fetchDraftPaths,
@@ -226,48 +245,52 @@ export const TestExplorerPage: React.FC = () => {
             <Toolbar>
               <ToolbarContent>
                 <ToolbarGroup>
-                  {dataUpdatedAt > 0 && (
-                    <ToolbarItem>
-                      <Label className="app-text-muted app-text-xs" variant="outline">
-                        Last synced: <TimeAgo timestamp={dataUpdatedAt} />
-                      </Label>
-                    </ToolbarItem>
-                  )}
-                  <ToolbarItem>
-                    <Button
-                      icon={<SyncAltIcon />}
-                      isDisabled={syncMutation.isPending}
-                      isLoading={syncMutation.isPending}
-                      variant="secondary"
-                      onClick={() => syncMutation.mutate()}
-                    >
-                      {syncMutation.isPending ? 'Syncing...' : 'Sync Repos'}
-                    </Button>
-                  </ToolbarItem>
-                  <ToolbarItem>
-                    <Button
-                      icon={<LightbulbIcon />}
-                      variant={insightsOpen ? 'primary' : 'secondary'}
-                      onClick={() => setInsightsOpen(!insightsOpen)}
-                    >
-                      AI Insights
-                    </Button>
-                  </ToolbarItem>
-                  {(draftCount?.count ?? 0) > 0 && (
-                    <ToolbarItem>
-                      <Button variant="primary" onClick={() => setSubmitDraftsOpen(true)}>
-                        Submit Changes{' '}
-                        <Label isCompact className="app-ml-xs">
-                          {draftCount?.count}
-                        </Label>
-                      </Button>
-                    </ToolbarItem>
+                  {activeTab === 'documentation' && (
+                    <>
+                      {dataUpdatedAt > 0 && (
+                        <ToolbarItem>
+                          <Label className="app-text-muted app-text-xs" variant="outline">
+                            Last synced: <TimeAgo timestamp={dataUpdatedAt} />
+                          </Label>
+                        </ToolbarItem>
+                      )}
+                      <ToolbarItem>
+                        <Button
+                          icon={<SyncAltIcon />}
+                          isDisabled={syncMutation.isPending}
+                          isLoading={syncMutation.isPending}
+                          variant="secondary"
+                          onClick={() => syncMutation.mutate()}
+                        >
+                          {syncMutation.isPending ? 'Syncing...' : 'Sync Repos'}
+                        </Button>
+                      </ToolbarItem>
+                      <ToolbarItem>
+                        <Button
+                          icon={<LightbulbIcon />}
+                          variant={insightsOpen ? 'primary' : 'secondary'}
+                          onClick={() => setInsightsOpen(!insightsOpen)}
+                        >
+                          AI Insights
+                        </Button>
+                      </ToolbarItem>
+                      {(draftCount?.count ?? 0) > 0 && (
+                        <ToolbarItem>
+                          <Button variant="primary" onClick={() => setSubmitDraftsOpen(true)}>
+                            Submit Changes{' '}
+                            <Label isCompact className="app-ml-xs">
+                              {draftCount?.count}
+                            </Label>
+                          </Button>
+                        </ToolbarItem>
+                      )}
+                    </>
                   )}
                   <ToolbarItem>
                     <Button
                       icon={<CogIcon />}
                       variant="plain"
-                      onClick={() => navigate('/settings')}
+                      onClick={() => navigate('/settings?tab=repositories')}
                     />
                   </ToolbarItem>
                 </ToolbarGroup>
@@ -353,94 +376,110 @@ export const TestExplorerPage: React.FC = () => {
         </PageSection>
       )}
 
-      <Divider />
+      <PageSection>
+        <Tabs activeKey={activeTab} onSelect={(_e, key) => setActiveTab(key as string)}>
+          <Tab eventKey="documentation" title={<TabTitleText>Documentation</TabTitleText>} />
+          <Tab eventKey="quarantine" title={<TabTitleText>Quarantine</TabTitleText>} />
+        </Tabs>
+      </PageSection>
 
-      {isLoading ? (
-        <PageSection isFilled>
-          <div className="app-page-spinner">
-            <Spinner aria-label="Loading tree" />
-          </div>
-        </PageSection>
-      ) : !tree || tree.length === 0 ? (
-        <PageSection>
-          <EmptyState icon={RepositoryIcon} variant="lg">
-            <Content component="h2">No repositories configured</Content>
-            <EmptyStateBody>
-              Add a repository in Settings to start exploring test documentation, coverage gaps, and
-              quarantine management.
-            </EmptyStateBody>
-            <Button icon={<CogIcon />} variant="primary" onClick={() => navigate('/settings')}>
-              Go to Settings
-            </Button>
-          </EmptyState>
-        </PageSection>
-      ) : (
-        <PageSection isFilled>
-          <div className="app-explorer-layout">
-            <div className="app-explorer-tree-panel">
-              <FileTree
-                contextActions={contextActions}
-                draftPaths={draftPathSet}
-                selectedPath={selectedNode?.path}
-                tree={tree}
-                onGenerateDocs={handleGenerateDocs}
-                onSelect={n => {
-                  setSelectedNode(n);
-                  setHighlightInfo(null);
-                }}
-              />
-            </div>
-            <div className="app-explorer-detail-panel">
-              {selectedNode ? (
-                <FileDetail
-                  draftPaths={draftPathSet}
-                  highlightInfo={highlightInfo}
-                  node={selectedNode}
-                  onNavigate={(path, highlight) => {
-                    const findNode = (nodes: TreeNode[], target: string): TreeNode | undefined => {
-                      for (const n of nodes) {
-                        if (n.path === target) {
-                          return n;
-                        }
-                        if (n.children) {
-                          const found = findNode(n.children, target);
-                          if (found) {
-                            return found;
-                          }
-                        }
-                      }
-                      return undefined;
-                    };
-                    const target = findNode(tree, path);
-                    if (target) {
-                      setSelectedNode(target);
-                      setHighlightInfo(highlight ?? null);
-                    }
-                  }}
-                  onQuarantine={handleQuarantine}
-                />
-              ) : (
-                <div className="app-explorer-empty">
-                  <EmptyState icon={SearchIcon} variant="sm">
-                    <Content component="h4">Select a file</Content>
-                    <EmptyStateBody>
-                      Click a file in the tree to view its details, metadata, and content.
-                    </EmptyStateBody>
-                  </EmptyState>
+      {activeTab === 'documentation' && (
+        <>
+          <Divider />
+
+          {isLoading ? (
+            <PageSection isFilled>
+              <div className="app-page-spinner">
+                <Spinner aria-label="Loading tree" />
+              </div>
+            </PageSection>
+          ) : !tree || tree.length === 0 ? (
+            <PageSection>
+              <EmptyState icon={RepositoryIcon} variant="lg">
+                <Content component="h2">No repositories configured</Content>
+                <EmptyStateBody>
+                  Add a repository in Settings to start exploring test documentation, coverage gaps,
+                  and quarantine management.
+                </EmptyStateBody>
+                <Button
+                  icon={<CogIcon />}
+                  variant="primary"
+                  onClick={() => navigate('/settings?tab=repositories')}
+                >
+                  Go to Settings
+                </Button>
+              </EmptyState>
+            </PageSection>
+          ) : (
+            <PageSection isFilled>
+              <div className="app-explorer-layout">
+                <div className="app-explorer-tree-panel">
+                  <FileTree
+                    contextActions={contextActions}
+                    draftPaths={draftPathSet}
+                    selectedPath={selectedNode?.path}
+                    tree={tree}
+                    onGenerateDocs={handleGenerateDocs}
+                    onSelect={nodeItem => {
+                      setSelectedNode(nodeItem);
+                      setHighlightInfo(null);
+                    }}
+                  />
                 </div>
-              )}
-            </div>
-          </div>
-        </PageSection>
+                <div className="app-explorer-detail-panel">
+                  {selectedNode ? (
+                    <FileDetail
+                      draftPaths={draftPathSet}
+                      highlightInfo={highlightInfo}
+                      node={selectedNode}
+                      onNavigate={(path, highlight) => {
+                        const findNode = (
+                          nodes: TreeNode[],
+                          target: string,
+                        ): TreeNode | undefined => {
+                          for (const nodeCandidate of nodes) {
+                            if (nodeCandidate.path === target) {
+                              return nodeCandidate;
+                            }
+                            if (nodeCandidate.children) {
+                              const found = findNode(nodeCandidate.children, target);
+                              if (found) {
+                                return found;
+                              }
+                            }
+                          }
+                          return undefined;
+                        };
+                        const target = findNode(tree, path);
+                        if (target) {
+                          setSelectedNode(target);
+                          setHighlightInfo(highlight ?? null);
+                        }
+                      }}
+                      onQuarantine={handleQuarantine}
+                    />
+                  ) : (
+                    <div className="app-explorer-empty">
+                      <EmptyState icon={SearchIcon} variant="sm">
+                        <Content component="h4">Select a file</Content>
+                        <EmptyStateBody>
+                          Click a file in the tree to view its details, metadata, and content.
+                        </EmptyStateBody>
+                      </EmptyState>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </PageSection>
+          )}
+
+          <PageSection>
+            <EditActivitySection />
+          </PageSection>
+        </>
       )}
 
-      <PageSection>
-        <QuarantineDashboard />
-      </PageSection>
-
-      <PageSection>
-        <EditActivitySection />
-      </PageSection>
+      {activeTab === 'quarantine' && <QuarantineTab component={activeComponent || undefined} />}
 
       {quarantineTarget && (
         <CreateQuarantineModal

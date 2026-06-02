@@ -32,6 +32,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { useComponentFilter } from '../../context/ComponentFilterContext';
 import { usePreferences } from '../../context/PreferencesContext';
+import { useUnreadFeedbackCount } from '../../hooks/useFeedback';
 
 import { AppMasthead } from './AppMasthead';
 
@@ -96,17 +97,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     staleTime: 60 * 1000,
   });
 
-  const { data: feedbackStats } = useQuery({
-    queryFn: async () => {
-      const { fetchFeedbackStats } = await import('../../api/feedback');
-      return fetchFeedbackStats();
-    },
-    queryKey: ['feedback', 'stats', 'badge'],
-    refetchInterval: 60 * 1000,
-    staleTime: 60 * 1000,
-  });
-
-  const newFeedbackCount = feedbackStats?.new ?? 0;
+  const { data: unreadData } = useUnreadFeedbackCount();
+  const newFeedbackCount = unreadData?.count ?? 0;
 
   const hasNewActivity = React.useMemo(() => {
     const lastViewed = preferences.lastActivityViewedAt;
@@ -140,12 +132,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                 {item.path === '/activity' &&
                   hasNewActivity &&
                   location.pathname !== '/activity' && <span className="app-nav-badge" />}
-                {item.path === '/feedback' &&
-                  isAdmin &&
-                  newFeedbackCount > 0 &&
-                  location.pathname !== '/feedback' && (
-                    <span className="app-nav-count-badge">{newFeedbackCount}</span>
-                  )}
+                {item.path === '/feedback' && newFeedbackCount > 0 && (
+                  <span className="app-nav-count-badge">{newFeedbackCount}</span>
+                )}
               </NavItem>
             ))}
           </NavList>

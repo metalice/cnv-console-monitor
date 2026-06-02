@@ -4,7 +4,9 @@ import { config } from '../config';
 import {
   addQuarantineLog,
   createQuarantine as dbCreateQuarantine,
+  getAutoUnquarantineCandidates,
   getOverdueQuarantines,
+  getQuarantineById,
   getSetting,
   resolveQuarantine as dbResolveQuarantine,
   updateQuarantineStatus,
@@ -16,15 +18,16 @@ import { broadcast } from '../ws';
 const log = logger.child({ module: 'Quarantine' });
 
 type QuarantineInput = {
-  testName: string;
-  testFilePath?: string;
-  repoId?: string;
   component?: string;
-  reason: string;
-  slaDays?: number;
   createJira?: boolean;
-  updateRpDefect?: boolean;
   createSkipPr?: boolean;
+  reason: string;
+  repoId?: string;
+  slaDays?: number;
+  testFilePath?: string;
+  testName: string;
+  uniqueId?: string;
+  updateRpDefect?: boolean;
   userEmail: string;
 };
 
@@ -111,7 +114,26 @@ export const quarantineTest = async (input: QuarantineInput): Promise<Record<str
 
   const { gitProvider, gitRepo, gitToken, jiraToken } = preflight;
 
-  // --- All tokens validated, proceed ---
+  let resolvedUniqueId = input.uniqueId || null;
+  if (!resolvedUniqueId) {
+    try {
+      const { AppDataSource } = await import('../db/data-source');
+      const stripped = input.testName.replaceAll(/ID\([^)]*\)\s*/g, '').trim();
+      const rows: { unique_id: string }[] = await AppDataSource.query(
+        `SELECT DISTINCT unique_id FROM test_items
+         WHERE (name = $1 OR name LIKE '%' || $1 OR name LIKE '%' || $2)
+         AND unique_id IS NOT NULL LIMIT 1`,
+        [input.testName, stripped],
+      );
+      if (rows.length > 0) {
+        resolvedUniqueId = rows[0].unique_id;
+        log.info({ testName: input.testName, uniqueId: resolvedUniqueId }, 'Resolved unique_id');
+      }
+    } catch (err) {
+      log.warn({ err, testName: input.testName }, 'Failed to resolve unique_id');
+    }
+  }
+
   const quarantine = await dbCreateQuarantine({
     component: input.component || null,
     quarantined_by: input.userEmail,
@@ -122,6 +144,7 @@ export const quarantineTest = async (input: QuarantineInput): Promise<Record<str
     status: 'active',
     test_file_path: input.testFilePath || null,
     test_name: input.testName,
+    unique_id: resolvedUniqueId,
   });
 
   await addQuarantineLog(quarantine.id, 'created', input.userEmail, {
@@ -207,6 +230,21 @@ export const quarantineTest = async (input: QuarantineInput): Promise<Record<str
   }
 
   broadcast('data-updated');
+
+  try {
+    const { sendSlackQuarantineNotification } = await import('../notifiers/slack');
+    await sendSlackQuarantineNotification({
+      component: input.component,
+      event: 'new',
+      jiraKey: typeof result.jiraKey === 'string' ? result.jiraKey : null,
+      quarantinedBy: input.userEmail,
+      slaDays,
+      testName: input.testName,
+    });
+  } catch {
+    /* notification failure is non-critical */
+  }
+
   return result;
 };
 
@@ -225,26 +263,290 @@ export const unquarantineTest = async (
   return { quarantineId, status: 'resolved' };
 };
 
+type OverdueQuarantine = Awaited<ReturnType<typeof getOverdueQuarantines>>[number];
+
+const transitionToOverdue = async (q: OverdueQuarantine): Promise<void> => {
+  await updateQuarantineStatus(q.id, 'overdue');
+  await addQuarantineLog(q.id, 'sla_exceeded', 'system', {
+    slaDays: q.sla_days,
+    slaDeadline: q.sla_deadline.toISOString(),
+  });
+  log.warn({ quarantineId: q.id, testName: q.test_name }, 'Quarantine SLA exceeded');
+
+  try {
+    const { sendSlackQuarantineNotification } = await import('../notifiers/slack');
+    await sendSlackQuarantineNotification({
+      component: q.component,
+      event: 'sla_expired',
+      testName: q.test_name,
+    });
+  } catch {
+    /* notification failure is non-critical */
+  }
+};
+
+const notifyApproachingSla = async (): Promise<void> => {
+  const { getActiveQuarantines } = await import('../db/store');
+  const active = await getActiveQuarantines();
+  const THREE_DAYS_MS = 3 * 86_400_000;
+
+  const approaching = active.filter(quarantine => {
+    const deadline = quarantine.sla_deadline.getTime();
+    const remaining = deadline - Date.now();
+    return remaining > 0 && remaining <= THREE_DAYS_MS;
+  });
+
+  if (approaching.length === 0) return;
+
+  const { sendSlackQuarantineNotification } = await import('../notifiers/slack');
+  await Promise.all(
+    approaching.map(quarantine =>
+      sendSlackQuarantineNotification({
+        component: quarantine.component,
+        event: 'sla_approaching',
+        testName: quarantine.test_name,
+      }).catch(() => {
+        /* notification failure is non-critical */
+      }),
+    ),
+  );
+};
+
 export const checkQuarantineSLA = async (): Promise<{ transitioned: number }> => {
   const overdue = await getOverdueQuarantines();
-  let transitioned = 0;
+  await Promise.all(overdue.map(transitionToOverdue));
 
-  for (const q of overdue) {
-    // eslint-disable-next-line no-await-in-loop -- sequential: ordered operations
-    await updateQuarantineStatus(q.id, 'overdue');
-    // eslint-disable-next-line no-await-in-loop -- sequential: ordered operations
-    await addQuarantineLog(q.id, 'sla_exceeded', 'system', {
-      slaDays: q.sla_days,
-      slaDeadline: q.sla_deadline.toISOString(),
-    });
-    transitioned++;
-    log.warn({ quarantineId: q.id, testName: q.test_name }, 'Quarantine SLA exceeded');
-  }
-
-  if (transitioned > 0) {
+  if (overdue.length > 0) {
     broadcast('data-updated');
-    log.info({ transitioned }, 'Quarantine SLA check complete');
+    log.info({ transitioned: overdue.length }, 'Quarantine SLA check complete');
   }
 
-  return { transitioned };
+  await notifyApproachingSla().catch(err => {
+    log.warn({ err }, 'SLA approaching notification check failed');
+  });
+
+  return { transitioned: overdue.length };
+};
+
+type DetectFixResult = {
+  confidence: string | null;
+  detected: boolean;
+  fixPrUrl: string | null;
+  reasoning: string | null;
+};
+
+const markFixDetected = async (
+  quarantineId: string,
+  fixPrUrl: string | null,
+  confidence: string,
+  reasoning: string,
+): Promise<DetectFixResult> => {
+  await updateQuarantineStatus(quarantineId, 'active', {
+    ai_fix_detected_at: new Date(),
+    fix_pr_status: fixPrUrl ? 'pending' : null,
+    fix_pr_url: fixPrUrl,
+  });
+  await addQuarantineLog(quarantineId, 'fix_pr_detected', 'system', {
+    confidence,
+    fixPrUrl,
+    reasoning,
+  });
+  broadcast('data-updated');
+
+  try {
+    const { sendSlackQuarantineNotification } = await import('../notifiers/slack');
+    await sendSlackQuarantineNotification({
+      event: 'fix_detected',
+      fixPrUrl: fixPrUrl ?? undefined,
+      testName: '',
+    });
+  } catch {
+    /* notification failure is non-critical */
+  }
+
+  return { confidence, detected: true, fixPrUrl, reasoning };
+};
+
+const detectViaJira = async (jiraKey: string): Promise<DetectFixResult | null> => {
+  try {
+    const { getIssueFixInfo } = await import('../clients/jira');
+    const fixInfo = await getIssueFixInfo(jiraKey);
+    if (!fixInfo) return null;
+
+    const resolvedStatuses = ['resolved', 'closed', 'done', 'verified'];
+    const isResolved = resolvedStatuses.includes(fixInfo.status.toLowerCase());
+
+    if (fixInfo.linkedPrUrls.length > 0) {
+      return {
+        confidence: 'high',
+        detected: true,
+        fixPrUrl: fixInfo.linkedPrUrls[0],
+        reasoning: `Jira ${jiraKey} has linked PR: ${fixInfo.linkedPrUrls[0]} (status: ${fixInfo.status})`,
+      };
+    }
+
+    if (isResolved) {
+      return {
+        confidence: 'medium',
+        detected: true,
+        fixPrUrl: null,
+        reasoning: `Jira ${jiraKey} is ${fixInfo.status}${fixInfo.resolution ? ` (${fixInfo.resolution})` : ''}`,
+      };
+    }
+  } catch (err) {
+    log.warn({ err, jiraKey }, 'Jira fix detection failed');
+  }
+
+  return null;
+};
+
+const detectViaGit = async (
+  quarantine: Awaited<ReturnType<typeof getQuarantineById>> & {
+    jira_key: string | null;
+    test_name: string;
+  },
+  userEmail: string,
+): Promise<DetectFixResult | null> => {
+  if (!quarantine.repo_id) return null;
+
+  const repo = await getRepositoryById(quarantine.repo_id);
+  if (!repo) return null;
+
+  const provider = repo.provider as 'github' | 'gitlab';
+  const gitToken = await resolveGitToken(userEmail, provider);
+  if (!gitToken) return null;
+
+  try {
+    const git = await createGitProvider(provider, repo.api_base_url, repo.project_id, gitToken);
+    const defaultBranch = (repo.branches as unknown as string[])[0] || 'main';
+    const recentPRs = await git.listRecentPRs?.(defaultBranch, 14);
+
+    if (!recentPRs || recentPRs.length === 0) return null;
+
+    const shortTestName = quarantine.test_name.split('.').pop() ?? quarantine.test_name;
+    const searchTerms = [shortTestName.toLowerCase()];
+    if (quarantine.jira_key) searchTerms.push(quarantine.jira_key.toLowerCase());
+
+    const match = recentPRs.find(pr => {
+      const titleLower = pr.title.toLowerCase();
+      if (titleLower.includes('[quarantine]') || titleLower.includes('quarantine/')) return false;
+      return searchTerms.some(term => titleLower.includes(term));
+    });
+
+    if (match) {
+      return {
+        confidence: 'medium',
+        detected: true,
+        fixPrUrl: match.url,
+        reasoning: `PR #${match.number} "${match.title}" matches quarantine search terms (state: ${match.state})`,
+      };
+    }
+  } catch (err) {
+    log.warn({ err, quarantineId: quarantine.id }, 'Git fix detection failed');
+  }
+
+  return null;
+};
+
+export const detectFixPR = async (
+  quarantineId: string,
+  userEmail: string,
+): Promise<DetectFixResult> => {
+  const quarantine = await getQuarantineById(quarantineId);
+  if (!quarantine) {
+    throw new Error('Quarantine not found');
+  }
+
+  if (quarantine.jira_key) {
+    const jiraResult = await detectViaJira(quarantine.jira_key);
+    if (jiraResult?.detected) {
+      const jiraIsResolved =
+        jiraResult.reasoning?.toLowerCase().includes('closed') ||
+        jiraResult.reasoning?.toLowerCase().includes('resolved') ||
+        jiraResult.reasoning?.toLowerCase().includes('done') ||
+        jiraResult.reasoning?.toLowerCase().includes('verified');
+
+      if (jiraIsResolved && quarantine.status !== 'resolved') {
+        await dbResolveQuarantine(quarantineId, 'system');
+        await addQuarantineLog(quarantineId, 'auto_resolved', 'system', {
+          confidence: jiraResult.confidence,
+          fixPrUrl: jiraResult.fixPrUrl,
+          reasoning: `Jira ${quarantine.jira_key} is resolved — quarantine auto-resolved`,
+        });
+        if (jiraResult.fixPrUrl) {
+          await updateQuarantineStatus(quarantineId, 'resolved', {
+            fix_pr_url: jiraResult.fixPrUrl,
+          });
+        }
+        broadcast('data-updated');
+        return {
+          confidence: jiraResult.confidence ?? 'high',
+          detected: true,
+          fixPrUrl: jiraResult.fixPrUrl,
+          reasoning: `${jiraResult.reasoning} — quarantine auto-resolved`,
+        };
+      }
+
+      return markFixDetected(
+        quarantineId,
+        jiraResult.fixPrUrl,
+        jiraResult.confidence ?? 'medium',
+        jiraResult.reasoning ?? 'Jira issue indicates fix',
+      );
+    }
+  }
+
+  const gitResult = await detectViaGit(quarantine, userEmail);
+  if (gitResult) {
+    return markFixDetected(
+      quarantineId,
+      gitResult.fixPrUrl,
+      gitResult.confidence ?? 'medium',
+      gitResult.reasoning ?? 'Matching PR found',
+    );
+  }
+
+  return {
+    confidence: null,
+    detected: false,
+    fixPrUrl: null,
+    reasoning: quarantine.jira_key
+      ? `Jira ${quarantine.jira_key} is not resolved and no matching PRs found`
+      : 'No Jira ticket linked and no matching PRs found in repository',
+  };
+};
+
+const logUnquarantineCandidate = async (
+  candidate: Awaited<ReturnType<typeof getAutoUnquarantineCandidates>>[number],
+): Promise<void> => {
+  await addQuarantineLog(candidate.id, 'auto_unquarantine_suggested', 'system', {
+    consecutivePasses: candidate.consecutivePasses,
+    daysSinceQuarantined: candidate.daysSinceQuarantined,
+  });
+  log.info(
+    { consecutivePasses: candidate.consecutivePasses, quarantineId: candidate.id },
+    'Auto-unquarantine candidate detected',
+  );
+
+  try {
+    const { sendSlackQuarantineNotification } = await import('../notifiers/slack');
+    await sendSlackQuarantineNotification({
+      component: candidate.component,
+      event: 'auto_unquarantine',
+      testName: candidate.testName,
+    });
+  } catch {
+    /* notification failure is non-critical */
+  }
+};
+
+export const checkAutoUnquarantine = async (): Promise<{ candidates: number }> => {
+  const candidates = await getAutoUnquarantineCandidates();
+  await Promise.all(candidates.map(logUnquarantineCandidate));
+
+  if (candidates.length > 0) {
+    broadcast('data-updated');
+  }
+
+  return { candidates: candidates.length };
 };

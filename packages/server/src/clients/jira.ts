@@ -201,6 +201,65 @@ export const getIssueStatus = async (key: string): Promise<string> => {
   }
 };
 
+type JiraRemoteLink = {
+  object: {
+    title: string;
+    url: string;
+  };
+};
+
+type JiraFixInfo = {
+  linkedPrUrls: string[];
+  resolution: string | null;
+  status: string;
+};
+
+export const getIssueFixInfo = async (key: string): Promise<JiraFixInfo | null> => {
+  try {
+    const client = createJiraClient();
+
+    const [issueRes, linksRes] = await Promise.all([
+      withRetry(
+        () =>
+          client.get(`/issue/${key}`, {
+            params: { fields: 'status,resolution' },
+          }),
+        `jira.getIssueFixInfo(${key})`,
+      ),
+      withRetry(() => client.get(`/issue/${key}/remotelink`), `jira.getRemoteLinks(${key})`).catch(
+        () => ({ data: [] }),
+      ),
+    ]);
+
+    const issue = issueRes.data as {
+      fields: {
+        resolution?: { name: string } | null;
+        status: { name: string };
+      };
+    };
+
+    const links = linksRes.data as JiraRemoteLink[];
+    const prUrls = links
+      .map(link => link.object.url)
+      .filter(
+        url =>
+          url.includes('github.com') ||
+          url.includes('gitlab.com') ||
+          url.includes('/pull/') ||
+          url.includes('/merge_requests/'),
+      );
+
+    return {
+      linkedPrUrls: prUrls,
+      resolution: issue.fields.resolution?.name ?? null,
+      status: issue.fields.status.name,
+    };
+  } catch (err) {
+    log.warn({ err, key }, 'Failed to fetch Jira fix info');
+    return null;
+  }
+};
+
 type ReportJiraUser = {
   accountId: string;
   displayName: string;

@@ -4,8 +4,8 @@ import { AppDataSource } from '../data-source';
 import { Quarantine } from '../entities/Quarantine';
 import { QuarantineLog } from '../entities/QuarantineLog';
 
-const quarantines = () => AppDataSource.getRepository(Quarantine);
-const quarantineLogs = () => AppDataSource.getRepository(QuarantineLog);
+export const quarantineRepo = () => AppDataSource.getRepository(Quarantine);
+const quarantineLogRepo = () => AppDataSource.getRepository(QuarantineLog);
 
 export const createQuarantine = async (data: Partial<Quarantine>): Promise<Quarantine> => {
   if (!data.sla_deadline && data.sla_days) {
@@ -13,15 +13,21 @@ export const createQuarantine = async (data: Partial<Quarantine>): Promise<Quara
     deadline.setDate(deadline.getDate() + data.sla_days);
     data.sla_deadline = deadline;
   }
-  const entity = quarantines().create(data);
-  return quarantines().save(entity);
+  const entity = quarantineRepo().create(data);
+  return quarantineRepo().save(entity);
 };
 
 export const getQuarantineById = async (id: string): Promise<Quarantine | null> =>
-  quarantines().findOneBy({ id });
+  quarantineRepo().findOneBy({ id });
 
 export const getQuarantines = async (
-  filters: { status?: string; component?: string; limit?: number; offset?: number } = {},
+  filters: {
+    status?: string;
+    component?: string;
+    source?: string;
+    limit?: number;
+    offset?: number;
+  } = {},
 ): Promise<{ items: Quarantine[]; total: number }> => {
   const where: Record<string, unknown> = {};
   if (filters.status) {
@@ -30,8 +36,11 @@ export const getQuarantines = async (
   if (filters.component) {
     where.component = filters.component;
   }
+  if (filters.source) {
+    where.source = filters.source;
+  }
 
-  const [items, total] = await quarantines().findAndCount({
+  const [items, total] = await quarantineRepo().findAndCount({
     order: { quarantined_at: 'DESC' },
     skip: filters.offset ?? 0,
     take: filters.limit ?? 50,
@@ -41,13 +50,13 @@ export const getQuarantines = async (
 };
 
 export const getActiveQuarantines = async (): Promise<Quarantine[]> =>
-  quarantines().find({
+  quarantineRepo().find({
     order: { quarantined_at: 'DESC' },
     where: { status: In(['active', 'overdue']) },
   });
 
 export const getOverdueQuarantines = async (): Promise<Quarantine[]> =>
-  quarantines()
+  quarantineRepo()
     .createQueryBuilder('q')
     .where('q.status = :status', { status: 'active' })
     .andWhere('q.sla_deadline < NOW()')
@@ -58,7 +67,7 @@ export const updateQuarantineStatus = async (
   status: string,
   extra?: Partial<Quarantine>,
 ): Promise<Quarantine | null> => {
-  const q = await quarantines().findOneBy({ id });
+  const q = await quarantineRepo().findOneBy({ id });
   if (!q) {
     return null;
   }
@@ -67,7 +76,7 @@ export const updateQuarantineStatus = async (
     Object.assign(q, extra);
   }
   q.updated_at = new Date();
-  return quarantines().save(q);
+  return quarantineRepo().save(q);
 };
 
 export const resolveQuarantine = async (
@@ -82,7 +91,7 @@ export const resolveQuarantine = async (
   });
 
 export const getQuarantineByTestName = async (testName: string): Promise<Quarantine | null> =>
-  quarantines().findOne({
+  quarantineRepo().findOne({
     order: { quarantined_at: 'DESC' },
     where: { status: In(['active', 'overdue', 'proposed']), test_name: testName },
   });
@@ -93,7 +102,7 @@ export const addQuarantineLog = async (
   actor?: string,
   details?: Record<string, unknown>,
 ): Promise<void> => {
-  await quarantineLogs().insert({
+  await quarantineLogRepo().insert({
     action,
     actor: actor ?? null,
     details: (details ?? null) as unknown as string,
@@ -102,7 +111,10 @@ export const addQuarantineLog = async (
 };
 
 export const getQuarantineLogs = async (quarantineId: string): Promise<QuarantineLog[]> =>
-  quarantineLogs().find({ order: { created_at: 'ASC' }, where: { quarantine_id: quarantineId } });
+  quarantineLogRepo().find({
+    order: { created_at: 'ASC' },
+    where: { quarantine_id: quarantineId },
+  });
 
 export const getQuarantineStats = async (): Promise<{
   active: number;
@@ -136,9 +148,29 @@ export const getQuarantineStats = async (): Promise<{
 };
 
 export const getQuarantineHistory = async (days = 30): Promise<Quarantine[]> =>
-  quarantines()
+  quarantineRepo()
     .createQueryBuilder('q')
     .where('q.status = :status', { status: 'resolved' })
     .andWhere('q.resolved_at > NOW() - INTERVAL :days', { days: `${days} days` })
     .orderBy('q.resolved_at', 'DESC')
     .getMany();
+
+export const extendQuarantineSla = async (
+  id: string,
+  extraDays: number,
+): Promise<Quarantine | null> => {
+  const q = await quarantineRepo().findOneBy({ id });
+  if (!q) return null;
+
+  const newDeadline = new Date(q.sla_deadline);
+  newDeadline.setDate(newDeadline.getDate() + extraDays);
+  q.sla_deadline = newDeadline;
+  q.sla_days += extraDays;
+
+  if (q.status === 'overdue') {
+    q.status = newDeadline > new Date() ? 'active' : 'overdue';
+  }
+
+  q.updated_at = new Date();
+  return quarantineRepo().save(q);
+};

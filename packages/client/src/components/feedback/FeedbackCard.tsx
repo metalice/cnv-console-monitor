@@ -21,6 +21,7 @@ import {
 import { useVoteFeedback } from '../../hooks/useFeedback';
 
 type FeedbackCardProps = {
+  isRead?: boolean;
   item: Feedback;
   onSelect: (id: number) => void;
 };
@@ -46,7 +47,7 @@ const STATUS_COLORS: Record<string, 'blue' | 'green' | 'orange' | 'grey'> = {
   resolved: 'green',
 };
 
-export const FeedbackCard = ({ item, onSelect }: FeedbackCardProps) => {
+export const FeedbackCard = ({ isRead = true, item, onSelect }: FeedbackCardProps) => {
   const voteMutation = useVoteFeedback();
 
   const handleVote = (e: React.MouseEvent) => {
@@ -55,7 +56,12 @@ export const FeedbackCard = ({ item, onSelect }: FeedbackCardProps) => {
   };
 
   return (
-    <Card isClickable isSelectable className="app-feedback-card" onClick={() => onSelect(item.id)}>
+    <Card
+      isClickable
+      isSelectable
+      className={`app-feedback-card${isRead ? '' : ' app-feedback-card--unread'}`}
+      onClick={() => onSelect(item.id)}
+    >
       <CardHeader>
         <div className="app-feedback-card-header">
           <div className="app-feedback-card-labels">
@@ -86,6 +92,7 @@ export const FeedbackCard = ({ item, onSelect }: FeedbackCardProps) => {
         </div>
       </CardHeader>
       <CardTitle className="app-feedback-card-title">
+        {!isRead && <span className="app-feedback-unread-dot" />}
         {item.description.substring(0, 120)}
         {item.description.length > 120 ? '...' : ''}
       </CardTitle>

@@ -125,8 +125,8 @@ export class EnrichJenkinsPhase implements PipelinePhase {
         }
       }
 
-      launch.jenkins_status = 'success';
       const jenkinsResult = response.data?.result;
+      launch.jenkins_status = jenkinsResult ? jenkinsResult.toLowerCase() : 'success';
       /* eslint-enable @typescript-eslint/no-unnecessary-condition */
       if (team) {
         launch.jenkins_team = team;

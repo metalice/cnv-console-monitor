@@ -20,7 +20,7 @@ import { FeedbackCard } from '../components/feedback/FeedbackCard';
 import { FeedbackDetail } from '../components/feedback/FeedbackDetail';
 import { FeedbackFilters } from '../components/feedback/FeedbackFilters';
 import { SatisfactionBanner } from '../components/feedback/SatisfactionBanner';
-import { useFeedbackDetail, useFeedbackList } from '../hooks/useFeedback';
+import { useFeedbackDetail, useFeedbackList, useMarkFeedbackRead } from '../hooks/useFeedback';
 
 const PAGE_SIZE = 12;
 
@@ -46,6 +46,13 @@ export const FeedbackPage = () => {
     isError: isDetailError,
     isPending: isDetailLoading,
   } = useFeedbackDetail(selectedId);
+
+  const markRead = useMarkFeedbackRead();
+
+  const handleSelectItem = (id: number) => {
+    setSelectedId(id);
+    markRead.mutate(id);
+  };
 
   const handleFilterChange = (setter: (val: string) => void) => (val: string) => {
     setter(val);
@@ -101,7 +108,12 @@ export const FeedbackPage = () => {
           <>
             <Gallery hasGutter className="app-feedback-gallery">
               {data.items.map(item => (
-                <FeedbackCard item={item} key={item.id} onSelect={setSelectedId} />
+                <FeedbackCard
+                  isRead={item.isRead ?? true}
+                  item={item}
+                  key={item.id}
+                  onSelect={handleSelectItem}
+                />
               ))}
             </Gallery>
             <Pagination

@@ -15,12 +15,24 @@ export class Quarantine {
   @Column({ default: false, type: 'boolean' })
   ai_suggested!: boolean;
 
+  @Column({ default: false, type: 'boolean' })
+  auto_detected!: boolean;
+
   @Column({ nullable: true, type: 'varchar' })
   @Index('idx_quarantines_component')
   component!: string | null;
 
   @CreateDateColumn()
   created_at!: Date;
+
+  @Column({ nullable: true, type: 'jsonb' })
+  detection_metadata!: Record<string, unknown> | null;
+
+  @Column({ nullable: true, type: 'varchar' })
+  fix_pr_status!: string | null;
+
+  @Column({ length: 512, nullable: true, type: 'varchar' })
+  fix_pr_url!: string | null;
 
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -65,6 +77,10 @@ export class Quarantine {
   @Index('idx_quarantines_sla_deadline')
   sla_deadline!: Date;
 
+  @Column({ default: 'manual', type: 'varchar' })
+  @Index('idx_quarantines_source')
+  source!: string;
+
   @Column({ default: 'active', type: 'varchar' })
   @Index('idx_quarantines_status')
   status!: string;
@@ -75,6 +91,10 @@ export class Quarantine {
   @Column({ length: 1024, type: 'varchar' })
   @Index('idx_quarantines_test_name')
   test_name!: string;
+
+  @Column({ nullable: true, type: 'varchar' })
+  @Index('idx_quarantines_unique_id')
+  unique_id!: string | null;
 
   @UpdateDateColumn()
   updated_at!: Date;
