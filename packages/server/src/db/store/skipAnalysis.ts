@@ -1,4 +1,4 @@
-import type { SkipAnalysis, SkipMatrix, SkipSummary } from '@cnv-monitor/shared';
+import type { SkipAnalysis, SkipInsights, SkipSummary } from '@cnv-monitor/shared';
 
 import { AppDataSource } from '../data-source';
 
@@ -112,65 +112,87 @@ export const getSkipSummary = async (component?: string): Promise<SkipSummary> =
   };
 };
 
-export const getSkipMatrix = async (
-  dimensionType: 'ocp_version' | 'cluster' = 'ocp_version',
-  component?: string,
-  limit = 50,
-): Promise<SkipMatrix> => {
-  const dimColumn = dimensionType === 'cluster' ? 'l.cluster_name' : 'l.ocp_version';
+export const getSkipInsights = async (component?: string): Promise<SkipInsights> => {
   const compFilter = component ? 'AND l.component = $1' : '';
-  const limitParam = component ? '$2' : '$1';
-  const params: unknown[] = component ? [component, limit] : [limit];
+  const params: unknown[] = component ? [component] : [];
 
-  const rows: { dimension: string; name: string; status: string }[] = await AppDataSource.query(
+  const versionRows: DbRow[] = await AppDataSource.query(
     `
-    SELECT ti.name, ${dimColumn} AS dimension,
-      CASE
-        WHEN COUNT(*) FILTER (WHERE ti.status = 'SKIPPED') = COUNT(*) THEN 'skip'
-        WHEN COUNT(*) FILTER (WHERE ti.status = 'SKIPPED') = 0 THEN 'run'
-        ELSE 'mixed'
-      END AS status
+    SELECT
+      SUBSTRING(l.ocp_version FROM '^[0-9]+\\.[0-9]+') AS version,
+      COUNT(DISTINCT ti.name) FILTER (WHERE ti.status = 'SKIPPED')::int AS skip_count,
+      COUNT(DISTINCT ti.name)::int AS total_tests
     FROM test_items ti
     JOIN launches l ON ti.launch_rp_id = l.rp_id
-    WHERE ti.name IN (
-      SELECT DISTINCT name FROM test_items WHERE status = 'SKIPPED'
-    )
-    AND ${dimColumn} IS NOT NULL
+    WHERE l.ocp_version IS NOT NULL
     ${compFilter}
-    GROUP BY ti.name, ${dimColumn}
-    ORDER BY ti.name
-    LIMIT ${limitParam} * 20
+    GROUP BY SUBSTRING(l.ocp_version FROM '^[0-9]+\\.[0-9]+')
+    HAVING COUNT(DISTINCT ti.name) FILTER (WHERE ti.status = 'SKIPPED') > 0
+    ORDER BY version
   `,
     params,
   );
 
-  const allDimensions = [...new Set(rows.map(row => row.dimension))].toSorted((dimA, dimB) =>
-    dimA.localeCompare(dimB),
+  const tierRows: DbRow[] = await AppDataSource.query(
+    `
+    SELECT l.tier, COUNT(DISTINCT ti.name)::int AS skip_count
+    FROM test_items ti
+    JOIN launches l ON ti.launch_rp_id = l.rp_id
+    WHERE ti.status = 'SKIPPED' AND l.tier IS NOT NULL
+    ${compFilter}
+    GROUP BY l.tier
+    ORDER BY skip_count DESC
+  `,
+    params,
   );
-  const testMap = new Map<string, Map<string, string>>();
 
-  for (const row of rows) {
-    if (!testMap.has(row.name)) {
-      testMap.set(row.name, new Map());
-    }
-    testMap.get(row.name)?.set(row.dimension, row.status);
-  }
-
-  const envSkipTests = [...testMap.entries()]
-    .filter(([, dims]) => {
-      const values = [...dims.values()];
-      return values.includes('skip') && values.includes('run');
-    })
-    .slice(0, limit);
-
-  const tests = envSkipTests.map(([name, dims]) => ({
-    name: name.split('.').pop() ?? name,
-    values: allDimensions.map(dim => (dims.get(dim) ?? 'run') as 'skip' | 'run' | 'mixed'),
-  }));
+  const gatedRows: DbRow[] = await AppDataSource.query(
+    `
+    WITH test_versions AS (
+      SELECT
+        ti.name,
+        SUBSTRING(l.ocp_version FROM '^[0-9]+\\.[0-9]+') AS version,
+        BOOL_OR(ti.status = 'SKIPPED') AS has_skip,
+        BOOL_OR(ti.status != 'SKIPPED') AS has_run
+      FROM test_items ti
+      JOIN launches l ON ti.launch_rp_id = l.rp_id
+      WHERE l.ocp_version IS NOT NULL
+      ${compFilter}
+      GROUP BY ti.name, SUBSTRING(l.ocp_version FROM '^[0-9]+\\.[0-9]+')
+    ),
+    skip_only AS (
+      SELECT name, version FROM test_versions WHERE has_skip AND NOT has_run
+    ),
+    run_only AS (
+      SELECT name, version FROM test_versions WHERE has_run AND NOT has_skip
+    )
+    SELECT
+      s.version AS skip_version,
+      MIN(r.version) AS run_version,
+      COUNT(DISTINCT s.name)::int AS test_count
+    FROM skip_only s
+    JOIN run_only r ON r.name = s.name AND r.version > s.version
+    GROUP BY s.version
+    HAVING COUNT(DISTINCT s.name) > 0
+    ORDER BY s.version
+  `,
+    params,
+  );
 
   return {
-    dimensions: allDimensions,
-    dimensionType,
-    tests,
+    perTier: tierRows.map(row => ({
+      skipCount: parseInt(str(row.skip_count), 10),
+      tier: str(row.tier, 'Unknown'),
+    })),
+    perVersion: versionRows.map(row => ({
+      skipCount: parseInt(str(row.skip_count), 10),
+      totalTests: parseInt(str(row.total_tests), 10),
+      version: str(row.version, ''),
+    })),
+    versionGated: gatedRows.map(row => ({
+      runVersion: str(row.run_version, ''),
+      skipVersion: str(row.skip_version, ''),
+      testCount: parseInt(str(row.test_count), 10),
+    })),
   };
 };

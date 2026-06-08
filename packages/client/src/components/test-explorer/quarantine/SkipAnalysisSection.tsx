@@ -269,16 +269,24 @@ export const SkipAnalysisSection = ({
                       </Td>
                       <Td className="app-cell-truncate" dataLabel="Skipped In">
                         <Tooltip
-                          content={`OCP: ${(item.skipOcpVersions ?? []).join(', ') || '-'} | Clusters: ${(item.skipClusters ?? []).join(', ') || '-'}`}
+                          content={`OCP: ${(item.skipOcpVersions ?? []).join(', ') || '-'} | Clusters: ${(item.skipClusters ?? []).join(', ') || '-'} | Tiers: ${(item.skipTiers ?? []).join(', ') || '-'}`}
                         >
-                          <span>{badgeList(item.skipOcpVersions)}</span>
+                          <span>
+                            {badgeList(item.skipOcpVersions) !== '-'
+                              ? badgeList(item.skipOcpVersions)
+                              : badgeList(item.skipClusters)}
+                          </span>
                         </Tooltip>
                       </Td>
                       <Td className="app-cell-truncate" dataLabel="Runs In">
                         <Tooltip
                           content={`OCP: ${(item.runOcpVersions ?? []).join(', ') || '-'} | Clusters: ${(item.runClusters ?? []).join(', ') || '-'}`}
                         >
-                          <span>{badgeList(item.runOcpVersions)}</span>
+                          <span>
+                            {badgeList(item.runOcpVersions) !== '-'
+                              ? badgeList(item.runOcpVersions)
+                              : badgeList(item.runClusters)}
+                          </span>
                         </Tooltip>
                       </Td>
                     </Tr>
