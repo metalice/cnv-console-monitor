@@ -227,15 +227,27 @@ export const SkipSummarySchema = z.object({
 
 export type SkipSummary = z.infer<typeof SkipSummarySchema>;
 
-export const SkipMatrixSchema = z.object({
-  dimensions: z.array(z.string()),
-  dimensionType: z.string(),
-  tests: z.array(
+export const SkipInsightsSchema = z.object({
+  perTier: z.array(
     z.object({
-      name: z.string(),
-      values: z.array(z.enum(['skip', 'run', 'mixed'])),
+      skipCount: z.number(),
+      tier: z.string(),
+    }),
+  ),
+  perVersion: z.array(
+    z.object({
+      skipCount: z.number(),
+      totalTests: z.number(),
+      version: z.string(),
+    }),
+  ),
+  versionGated: z.array(
+    z.object({
+      runVersion: z.string(),
+      skipVersion: z.string(),
+      testCount: z.number(),
     }),
   ),
 });
 
-export type SkipMatrix = z.infer<typeof SkipMatrixSchema>;
+export type SkipInsights = z.infer<typeof SkipInsightsSchema>;

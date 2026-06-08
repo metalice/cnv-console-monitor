@@ -1201,12 +1201,6 @@
   justify-content: center;
 }
 
-.app-matrix-cell {
-  width: 20px;
-  height: 20px;
-  border-radius: var(--pf-t--global--border--radius--small);
-}
-
 .app-quarantine-drawer-panel {
   position: sticky;
   top: 0;

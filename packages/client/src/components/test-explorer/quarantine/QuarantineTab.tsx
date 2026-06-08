@@ -15,7 +15,7 @@ import { QuarantineDetailDrawer } from './QuarantineDetailDrawer';
 import { QuarantineOverview } from './QuarantineOverview';
 import { QuarantineVelocityChart } from './QuarantineVelocityChart';
 import { SkipAnalysisSection } from './SkipAnalysisSection';
-import { SkipMatrix } from './SkipMatrix';
+import { SkipInsights } from './SkipInsights';
 
 type QuarantineTabProps = {
   component?: string;
@@ -77,7 +77,7 @@ export const QuarantineTab = ({ component }: QuarantineTabProps) => {
       <PageSection>
         <Grid hasGutter>
           <GridItem md={7} span={12}>
-            <SkipMatrix component={selectedComponent ?? component} />
+            <SkipInsights component={selectedComponent ?? component} />
           </GridItem>
           <GridItem md={5} span={12}>
             <QuarantineByLaunch componentFilter={selectedComponent} />
