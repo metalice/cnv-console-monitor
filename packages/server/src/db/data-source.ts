@@ -71,6 +71,7 @@ import { AddReportGeneratedBy1709000000034 } from './migrations/1709000000034-Ad
 import { AddQuarantineEnrichment1709000000035 } from './migrations/1709000000035-AddQuarantineEnrichment';
 import { AddFeedbackReads1709000000036 } from './migrations/1709000000036-AddFeedbackReads';
 import { AddQuarantineDetection1709000000037 } from './migrations/1709000000037-AddQuarantineDetection';
+import { AddProjectDimension1709000000038 } from './migrations/1709000000038-AddProjectDimension';
 
 export const AppDataSource = new DataSource({
   entities: [
@@ -144,6 +145,7 @@ export const AppDataSource = new DataSource({
     AddQuarantineEnrichment1709000000035,
     AddFeedbackReads1709000000036,
     AddQuarantineDetection1709000000037,
+    AddProjectDimension1709000000038,
   ],
   synchronize: false,
   type: 'postgres',

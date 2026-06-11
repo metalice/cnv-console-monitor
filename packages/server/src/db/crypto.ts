@@ -21,9 +21,13 @@ const getEncryptionKey = (): Buffer | null => {
 };
 
 const SENSITIVE_PATTERNS = ['token', 'pass', 'secret', 'key', 'webhook'];
+const SENSITIVE_EXCLUSIONS = ['projectkey', 'projectkeys'];
 
-export const isSensitiveKey = (key: string): boolean => {
-  const lower = key.toLowerCase();
+export const isSensitiveKey = (settingKey: string): boolean => {
+  const lower = settingKey.toLowerCase();
+  if (SENSITIVE_EXCLUSIONS.some(excl => lower.includes(excl))) {
+    return false;
+  }
   return SENSITIVE_PATTERNS.some(pat => lower.includes(pat));
 };
 

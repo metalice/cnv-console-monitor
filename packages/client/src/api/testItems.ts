@@ -14,9 +14,13 @@ export const fetchUntriagedForRange = (
   since: number,
   until: number,
   component?: string,
+  project?: string,
 ): Promise<TestItem[]> => {
   const componentParam = component ? `&component=${encodeURIComponent(component)}` : '';
-  return apiFetch(`/test-items/untriaged?since=${since}&until=${until}${componentParam}`);
+  const projectParam = project ? `&project=${encodeURIComponent(project)}` : '';
+  return apiFetch(
+    `/test-items/untriaged?since=${since}&until=${until}${componentParam}${projectParam}`,
+  );
 };
 
 export const fetchTestItemHistory = (uniqueId: string, limit = 20): Promise<TestItem[]> =>

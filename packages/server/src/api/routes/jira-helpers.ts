@@ -1,17 +1,11 @@
 import { searchIssues } from '../../clients/jira';
-import { config } from '../../config';
 import { getAllSubscriptions, getSetting } from '../../db/store';
 import { sendSlackJiraNotification } from '../../notifiers/slack';
-
-const sanitizeJql = (query: string): string =>
-  query
-    .replace(/["\\\n\r]/g, ' ')
-    .replace(/[{}()[\]]/g, '')
-    .substring(0, 200);
+import { buildProjectFilter, sanitizeJql } from '../../utils/jql';
 
 export const searchJiraIssues = async (query: string) => {
   const sanitized = sanitizeJql(query);
-  const jql = `project = ${config.jira.projectKey} AND text ~ "${sanitized}" ORDER BY updated DESC`;
+  const jql = `${buildProjectFilter()} AND text ~ "${sanitized}" ORDER BY updated DESC`;
   const result = await searchIssues(jql, 10);
   return result.issues.map(issue => ({
     key: issue.key,
@@ -22,8 +16,13 @@ export const searchJiraIssues = async (query: string) => {
 
 export const resolveJiraComponent = async (
   launchComponent: string | null | undefined,
-): Promise<string> =>
-  launchComponent || (await getSetting('jira.component')) || 'CNV User Interface';
+): Promise<string | undefined> => {
+  if (launchComponent) {
+    return launchComponent;
+  }
+  const defaultComponent = await getSetting('jira.component');
+  return defaultComponent ?? undefined;
+};
 
 export const fireSlackJiraNotification = (opts: {
   jiraKey: string;

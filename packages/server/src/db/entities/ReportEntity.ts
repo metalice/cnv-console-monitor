@@ -11,7 +11,9 @@ import {
 import { PersonReportEntity } from './PersonReportEntity';
 
 @Entity('weekly_reports')
-@Index('idx_weekly_reports_week_component', ['week_id', 'component'], { unique: true })
+@Index('idx_weekly_reports_week_component_project', ['week_id', 'component', 'jira_project'], {
+  unique: true,
+})
 export class ReportEntity {
   @Column({ nullable: true, type: 'jsonb' })
   aggregate_stats!: Record<string, unknown> | null;
@@ -27,6 +29,9 @@ export class ReportEntity {
 
   @PrimaryGeneratedColumn('uuid')
   id!: string;
+
+  @Column({ default: '', type: 'varchar' })
+  jira_project!: string;
 
   @Column({ nullable: true, type: 'text' })
   manager_highlights!: string | null;

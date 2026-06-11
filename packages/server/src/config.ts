@@ -4,6 +4,27 @@ import dotenv from 'dotenv';
 
 dotenv.config({ path: path.resolve(__dirname, '..', '..', '..', '.env') });
 
+const parseProjectKeys = (keysEnv: string | undefined, singleKey: string | undefined): string[] => {
+  if (keysEnv) {
+    try {
+      const parsed: unknown = JSON.parse(keysEnv);
+      if (
+        Array.isArray(parsed) &&
+        parsed.every((item): item is string => typeof item === 'string')
+      ) {
+        return parsed;
+      }
+    } catch {
+      return keysEnv
+        .split(',')
+        .map(segment => segment.trim())
+        .filter(Boolean);
+    }
+  }
+  const fallback = singleKey || 'CNV';
+  return [fallback];
+};
+
 export const startedAt = Date.now();
 export let lastPollAt: number | null = null;
 export const setLastPollAt = (timestamp: number): void => {
@@ -51,6 +72,7 @@ export const config = {
     enabled: Boolean(process.env.JIRA_URL),
     issueType: process.env.JIRA_ISSUE_TYPE || 'Bug',
     projectKey: process.env.JIRA_PROJECT_KEY || 'CNV',
+    projectKeys: parseProjectKeys(process.env.JIRA_PROJECT_KEYS, process.env.JIRA_PROJECT_KEY),
     token: process.env.JIRA_TOKEN || '',
     url: process.env.JIRA_URL || '',
   },
@@ -151,6 +173,24 @@ const SETTINGS_MAP = {
   },
   'jira.projectKey': settingValue => {
     config.jira.projectKey = settingValue;
+    if (!config.jira.projectKeys.includes(settingValue)) {
+      config.jira.projectKeys = [settingValue];
+    }
+  },
+  'jira.projectKeys': settingValue => {
+    try {
+      const parsed: unknown = JSON.parse(settingValue);
+      if (
+        Array.isArray(parsed) &&
+        parsed.every((item): item is string => typeof item === 'string') &&
+        parsed.length > 0
+      ) {
+        config.jira.projectKeys = parsed;
+        config.jira.projectKey = parsed[0];
+      }
+    } catch {
+      /* Ignore malformed value */
+    }
   },
   'jira.token': settingValue => {
     config.jira.token = settingValue;

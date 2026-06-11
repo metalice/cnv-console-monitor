@@ -57,19 +57,21 @@ type SkipAnalysisSectionProps = {
   component?: string;
   defaultClassification?: ClassFilter;
   hideQuarantined?: boolean;
+  project?: string;
 };
 
 export const SkipAnalysisSection = ({
   component,
   defaultClassification = 'all',
   hideQuarantined = false,
+  project,
 }: SkipAnalysisSectionProps) => {
   const [classFilter, setClassFilter] = useState<ClassFilter>(defaultClassification);
   const [search, setSearch] = useState('');
 
   const { data: summary } = useQuery<SkipSummary>({
-    queryFn: () => fetchSkipSummary(component),
-    queryKey: ['skipSummary', component],
+    queryFn: () => fetchSkipSummary(component, project),
+    queryKey: ['skipSummary', component, project],
     staleTime: TWO_MINUTES_MS,
   });
 
@@ -78,8 +80,8 @@ export const SkipAnalysisSection = ({
     isError,
     isLoading,
   } = useQuery<SkipAnalysis[]>({
-    queryFn: () => fetchSkipAnalysis(component),
-    queryKey: ['skipAnalysis', component],
+    queryFn: () => fetchSkipAnalysis(component, project),
+    queryKey: ['skipAnalysis', component, project],
     staleTime: TWO_MINUTES_MS,
   });
 

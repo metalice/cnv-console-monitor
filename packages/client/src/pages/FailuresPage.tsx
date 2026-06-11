@@ -14,6 +14,7 @@ import { JiraCreateModal } from '../components/modals/JiraCreateModal';
 import { TriageModal } from '../components/modals/TriageModal';
 import { useComponentFilter } from '../context/ComponentFilterContext';
 import { useDate } from '../context/DateContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 import { aggregateTestItems } from '../utils/aggregation';
 
 import { FailuresHeader } from './FailuresHeader';
@@ -22,6 +23,7 @@ export const FailuresPage = () => {
   const navigate = useNavigate();
   const { isRangeMode, lookbackMode, since, until } = useDate();
   const { selectedComponent: component } = useComponentFilter();
+  const { selectedProject } = useProjectFilter();
   const [triageIds, setTriageIds] = useState<number[]>([]);
   const [jiraCreateItem, setJiraCreateItem] = useState<TestItem | null>(null);
 
@@ -35,8 +37,8 @@ export const FailuresPage = () => {
     staleTime: Infinity,
   });
   const { data: items, isLoading } = useQuery({
-    queryFn: () => fetchUntriagedForRange(since, until, component),
-    queryKey: ['untriaged', lookbackMode, since, until, component],
+    queryFn: () => fetchUntriagedForRange(since, until, component, selectedProject),
+    queryKey: ['untriaged', lookbackMode, since, until, component, selectedProject],
   });
   const { data: report } = useQuery({
     queryFn: () => fetchReportForRange(since, until),

@@ -58,6 +58,7 @@ import { SyncProgressBanner } from '../components/test-explorer/SyncProgressBann
 import type { ContextMenuAction } from '../components/test-explorer/TreeContextMenu';
 import { useComponentFilter } from '../context/ComponentFilterContext';
 import { usePreferences } from '../context/PreferencesContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 
 const STATUS_SUCCESS = 'var(--pf-t--global--color--status--success--default)';
 const STATUS_DANGER = 'var(--pf-t--global--color--status--danger--default)';
@@ -72,6 +73,7 @@ export const TestExplorerPage: React.FC = () => {
 
   const navigate = useNavigate();
   const { selectedComponent: activeComponent } = useComponentFilter();
+  const { selectedProject } = useProjectFilter();
   const { preferences, setPreference } = usePreferences();
   const prevSidebarState = useRef<boolean | undefined>(undefined);
   const [selectedNode, setSelectedNode] = useState<TreeNode | null>(null);
@@ -132,14 +134,14 @@ export const TestExplorerPage: React.FC = () => {
     isLoading,
     refetch,
   } = useQuery({
-    queryFn: () => fetchTree(activeComponent || undefined),
-    queryKey: ['testExplorerTree', activeComponent],
+    queryFn: () => fetchTree(activeComponent || undefined, selectedProject),
+    queryKey: ['testExplorerTree', activeComponent, selectedProject],
     staleTime: 60_000,
   });
 
   const { data: stats } = useQuery({
-    queryFn: () => fetchExplorerStats(activeComponent || undefined),
-    queryKey: ['testExplorerStats', activeComponent],
+    queryFn: () => fetchExplorerStats(activeComponent || undefined, selectedProject),
+    queryKey: ['testExplorerStats', activeComponent, selectedProject],
     staleTime: 60_000,
   });
 
@@ -485,6 +487,7 @@ export const TestExplorerPage: React.FC = () => {
         <CreateQuarantineModal
           component={activeComponent || undefined}
           isOpen={quarantineOpen}
+          project={selectedProject}
           repoId={quarantineTarget.repoId}
           testFilePath={quarantineTarget.path}
           testName={quarantineTarget.name}

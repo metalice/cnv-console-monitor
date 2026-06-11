@@ -7,11 +7,18 @@ import { ReportEntity } from '../entities/ReportEntity';
 const repo = () => AppDataSource.getRepository(ReportEntity);
 const personRepo = () => AppDataSource.getRepository(PersonReportEntity);
 
-export const listReports = async (component?: string): Promise<ReportEntity[]> => {
+export const listReports = async (
+  component?: string,
+  jiraProject?: string,
+): Promise<ReportEntity[]> => {
   const query = repo().createQueryBuilder('report').orderBy('report.week_start', 'DESC');
 
   if (component) {
     query.where('report.component = :component', { component });
+  }
+
+  if (jiraProject) {
+    query.andWhere('report.jira_project = :jiraProject', { jiraProject });
   }
 
   return query.getMany();
@@ -20,10 +27,14 @@ export const listReports = async (component?: string): Promise<ReportEntity[]> =
 export const getReport = async (
   weekId: string,
   component?: string,
+  jiraProject?: string,
 ): Promise<ReportEntity | null> => {
   const where: Record<string, string> = { week_id: weekId };
   if (component) {
     where.component = component;
+  }
+  if (jiraProject) {
+    where.jira_project = jiraProject;
   }
   return repo().findOne({
     relations: ['person_reports', 'person_reports.member'],
@@ -40,18 +51,27 @@ export const getReportById = async (id: string): Promise<ReportEntity | null> =>
 export const getCurrentReport = async (
   weekId: string,
   component?: string,
+  jiraProject?: string,
 ): Promise<ReportEntity | null> => {
   if (component) {
+    const scopedWhere: Record<string, string> = { component, week_id: weekId };
+    if (jiraProject) {
+      scopedWhere.jira_project = jiraProject;
+    }
     const scoped = await repo().findOne({
       relations: ['person_reports', 'person_reports.member'],
-      where: { component, week_id: weekId },
+      where: scopedWhere,
     });
     if (scoped) return scoped;
   }
 
+  const fallbackWhere: Record<string, string> = { week_id: weekId };
+  if (jiraProject) {
+    fallbackWhere.jira_project = jiraProject;
+  }
   return repo().findOne({
     relations: ['person_reports', 'person_reports.member'],
-    where: { week_id: weekId },
+    where: fallbackWhere,
   });
 };
 
@@ -59,6 +79,7 @@ export const upsertReport = async (data: {
   aggregateStats?: Record<string, unknown> | null;
   component?: string;
   generatedBy?: string;
+  jiraProject?: string;
   managerHighlights?: string | null;
   taskSummary?: TaskSummary | null;
   warnings?: string[];
@@ -67,7 +88,12 @@ export const upsertReport = async (data: {
   weekStart: string;
 }): Promise<ReportEntity> => {
   const componentVal = data.component ?? '';
-  const existing = await repo().findOneBy({ component: componentVal, week_id: data.weekId });
+  const jiraProjectVal = data.jiraProject ?? '';
+  const existing = await repo().findOneBy({
+    component: componentVal,
+    jira_project: jiraProjectVal,
+    week_id: data.weekId,
+  });
 
   if (existing) {
     existing.state = 'DRAFT';
@@ -94,6 +120,7 @@ export const upsertReport = async (data: {
     aggregate_stats: data.aggregateStats ?? null,
     component: componentVal,
     generated_by: data.generatedBy ?? null,
+    jira_project: jiraProjectVal,
     manager_highlights: data.managerHighlights ?? null,
     state: 'DRAFT',
     task_summary: (data.taskSummary as Record<string, unknown> | null) ?? null,
@@ -111,8 +138,9 @@ export const updateReportNotes = async (
   component: string,
   managerHighlights?: string | null,
   taskSummary?: TaskSummary | null,
+  jiraProject = '',
 ): Promise<void> => {
-  const report = await repo().findOneBy({ component, week_id: weekId });
+  const report = await repo().findOneBy({ component, jira_project: jiraProject, week_id: weekId });
   if (!report) return;
 
   if (managerHighlights !== undefined) {
@@ -128,10 +156,14 @@ export const updateReportState = async (
   weekId: string,
   state: string,
   component?: string,
+  jiraProject?: string,
 ): Promise<void> => {
   const where: Record<string, string> = { week_id: weekId };
   if (component) {
     where.component = component;
+  }
+  if (jiraProject) {
+    where.jira_project = jiraProject;
   }
   const report = await repo().findOneBy(where);
   if (!report) return;

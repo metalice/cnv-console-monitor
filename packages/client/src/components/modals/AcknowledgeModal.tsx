@@ -26,9 +26,16 @@ type AcknowledgeModalProps = {
   onClose: () => void;
   groups: LaunchGroup[];
   component?: string;
+  project?: string;
 };
 
-export const AcknowledgeModal = ({ component, groups, isOpen, onClose }: AcknowledgeModalProps) => {
+export const AcknowledgeModal = ({
+  component,
+  groups,
+  isOpen,
+  onClose,
+  project,
+}: AcknowledgeModalProps) => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
@@ -77,7 +84,7 @@ export const AcknowledgeModal = ({ component, groups, isOpen, onClose }: Acknowl
         note: notes[test.name] || '',
         testName: test.shortName,
       }));
-      return submitAcknowledgment({ component, reviewer: user.name, testNotes });
+      return submitAcknowledgment({ component, project, reviewer: user.name, testNotes });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['acknowledgment'] });

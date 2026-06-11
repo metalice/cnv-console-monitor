@@ -22,6 +22,9 @@ export class RepoConfigEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
+  @Column({ default: '', type: 'varchar' })
+  jira_project!: string;
+
   @Column({ type: 'varchar' })
   name!: string;
 

@@ -131,6 +131,7 @@ export const fetchGitLabData = async (
 export const fetchJiraData = async (
   since: string,
   component: string | undefined,
+  jiraProject: string | undefined,
   warnings: string[],
 ): Promise<ReportJiraIssue[]> => {
   const jiraToken = await getSetting('jira.token');
@@ -142,7 +143,8 @@ export const fetchJiraData = async (
   }
 
   try {
-    const issues = await searchTeamTickets(since, component);
+    const projects = jiraProject ? [jiraProject] : undefined;
+    const issues = await searchTeamTickets(since, component, projects);
     logReportPoll('jira', `${issues.length} Jira tickets fetched`);
     return issues;
   } catch (err) {

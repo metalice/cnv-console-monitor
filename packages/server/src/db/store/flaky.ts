@@ -1,16 +1,16 @@
 import { AppDataSource } from '../data-source';
 
+import { buildComponentProjectFilters } from './filterBuilder';
+
 export const getFlakyTests = async (
   days: number,
   limit: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<{ name: string; unique_id: string; flip_count: number; total_runs: number }[]> => {
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
-  const compFilter = component ? ' AND l.component = $3' : '';
-  const params: unknown[] = [sinceMs, limit];
-  if (component) {
-    params.push(component);
-  }
+  const filters = buildComponentProjectFilters(3, { component, jiraProject }, 'l');
+  const params: unknown[] = [sinceMs, limit, ...filters.params];
   const rows: {
     name: string;
     unique_id: string;
@@ -22,7 +22,7 @@ export const getFlakyTests = async (
       SELECT DISTINCT ti.unique_id, ti.name
       FROM test_items ti
       JOIN launches l ON ti.launch_rp_id = l.rp_id
-      WHERE l.start_time >= $1 AND ti.unique_id IS NOT NULL AND ti.status = 'FAILED'${compFilter}
+      WHERE l.start_time >= $1 AND ti.unique_id IS NOT NULL AND ti.status = 'FAILED'${filters.clause}
     ),
     test_launches AS (
       SELECT

@@ -25,6 +25,7 @@ import {
 
 import { ComponentToolbar } from '../common/ComponentToolbar';
 import { DateToolbar } from '../common/DateToolbar';
+import { ProjectToolbar } from '../common/ProjectToolbar';
 import { FeedbackModal } from '../modals/FeedbackModal';
 
 import { AISearchIndicator } from './AISearchIndicator';
@@ -77,6 +78,7 @@ export const AppMasthead = ({
           <Toolbar className="app-masthead-toolbar">
             <ToolbarContent>
               <DateToolbar />
+              <ProjectToolbar />
               <ComponentToolbar />
               <ToolbarGroup align={{ default: 'alignEnd' }}>
                 <AISearchIndicator />

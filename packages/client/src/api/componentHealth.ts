@@ -14,4 +14,8 @@ export type ComponentHealthSummary = {
 export const fetchComponentHealth = (
   since: number,
   until: number,
-): Promise<ComponentHealthSummary[]> => apiFetch(`/component-health?since=${since}&until=${until}`);
+  project?: string,
+): Promise<ComponentHealthSummary[]> => {
+  const projParam = project ? `&project=${encodeURIComponent(project)}` : '';
+  return apiFetch(`/component-health?since=${since}&until=${until}${projParam}`);
+};

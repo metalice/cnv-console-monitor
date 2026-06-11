@@ -2,8 +2,11 @@ import { type CreateReportRepo, type ReportRepo, type UpdateReportRepo } from '@
 
 import { apiFetch, apiPost } from './client';
 
-export const fetchReportRepos = (component?: string): Promise<ReportRepo[]> => {
-  const query = component ? `?component=${encodeURIComponent(component)}` : '';
+export const fetchReportRepos = (component?: string, project?: string): Promise<ReportRepo[]> => {
+  const params = new URLSearchParams();
+  if (component) params.set('component', component);
+  if (project) params.set('project', project);
+  const query = params.toString() ? `?${params.toString()}` : '';
   return apiFetch(`/report-repos${query}`);
 };
 

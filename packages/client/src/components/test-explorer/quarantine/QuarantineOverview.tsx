@@ -18,24 +18,25 @@ const THIRTY_SECONDS_MS = 30_000;
 
 type QuarantineOverviewProps = {
   component?: string;
+  project?: string;
 };
 
-export const QuarantineOverview = ({ component }: QuarantineOverviewProps) => {
+export const QuarantineOverview = ({ component, project }: QuarantineOverviewProps) => {
   const { data: stats } = useQuery<QuarantineStats>({
-    queryFn: fetchQuarantineStats,
-    queryKey: ['quarantineStats'],
+    queryFn: () => fetchQuarantineStats(project),
+    queryKey: ['quarantineStats', project],
     staleTime: THIRTY_SECONDS_MS,
   });
 
   const { data: sla } = useQuery<SlaCompliance>({
-    queryFn: fetchSlaCompliance,
-    queryKey: ['quarantineSlaCompliance'],
+    queryFn: () => fetchSlaCompliance(component, project),
+    queryKey: ['quarantineSlaCompliance', component, project],
     staleTime: THIRTY_SECONDS_MS,
   });
 
   const { data: impact } = useQuery<PassRateImpact>({
-    queryFn: () => fetchPassRateImpact(component),
-    queryKey: ['quarantinePassRateImpact', component],
+    queryFn: () => fetchPassRateImpact(component, project),
+    queryKey: ['quarantinePassRateImpact', component, project],
     staleTime: THIRTY_SECONDS_MS,
   });
 

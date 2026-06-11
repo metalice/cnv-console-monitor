@@ -12,6 +12,12 @@ const toSubscriptionRecord = (row: NotificationSubscription): SubscriptionRecord
   } catch {
     /* Empty */
   }
+  let projects: string[] = [];
+  try {
+    projects = JSON.parse(row.projects || '[]') as string[];
+  } catch {
+    /* Empty */
+  }
   return {
     components,
     createdBy: row.created_by,
@@ -20,6 +26,7 @@ const toSubscriptionRecord = (row: NotificationSubscription): SubscriptionRecord
     id: row.id,
     jiraWebhook: row.jira_webhook,
     name: row.name,
+    projects,
     reminderDays: row.reminder_days || '1,2,3,4,5',
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive: DB data
     reminderEnabled: row.reminder_enabled ?? false,
@@ -55,6 +62,7 @@ export const createSubscription = async (
     enabled: data.enabled,
     jira_webhook: data.jiraWebhook ?? null,
     name: data.name,
+    projects: JSON.stringify(data.projects),
     reminder_days: data.reminderDays || '1,2,3,4,5',
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive: DB data
     reminder_enabled: data.reminderEnabled ?? false,
@@ -107,6 +115,9 @@ export const updateSubscription = async (
   }
   if (data.reminderDays !== undefined) {
     update.reminder_days = data.reminderDays;
+  }
+  if (data.projects !== undefined) {
+    update.projects = JSON.stringify(data.projects);
   }
   if (data.teamReportSlackWebhook !== undefined) {
     update.team_report_slack_webhook = data.teamReportSlackWebhook ?? null;

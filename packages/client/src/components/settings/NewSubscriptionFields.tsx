@@ -1,3 +1,7 @@
+import { useMemo } from 'react';
+
+import { type EnrichedComponent } from '@cnv-monitor/shared';
+
 import {
   DescriptionList,
   DescriptionListDescription,
@@ -10,21 +14,34 @@ import {
 
 import { ComponentMultiSelect } from '../common/ComponentMultiSelect';
 import { HelpLabel } from '../common/HelpLabel';
+import { SearchableMultiSelect } from '../common/SearchableMultiSelect';
 
 import type { NewRowState } from './NewSubscriptionForm';
 
 type NewSubscriptionFieldsProps = {
   newRow: NewRowState;
   availableComponents: string[];
+  availableProjects: string[];
+  enrichedComponents: EnrichedComponent[];
   onFieldChange: <K extends keyof NewRowState>(field: K, value: NewRowState[K]) => void;
 };
 
 export const NewSubscriptionFields = ({
   availableComponents,
+  availableProjects,
+  enrichedComponents,
   newRow,
   onFieldChange,
 }: NewSubscriptionFieldsProps) => {
   const isTeamReport = newRow.type === 'team_report';
+
+  const filteredComponents = useMemo(() => {
+    if (newRow.projects.length === 0) return availableComponents;
+    const projectSet = new Set(newRow.projects);
+    return enrichedComponents
+      .filter(comp => comp.projects.some(proj => projectSet.has(proj)))
+      .map(comp => comp.name);
+  }, [newRow.projects, availableComponents, enrichedComponents]);
 
   return (
     <DescriptionList isCompact isHorizontal columnModifier={{ default: '1Col' }}>
@@ -74,6 +91,26 @@ export const NewSubscriptionFields = ({
           </div>
         </DescriptionListDescription>
       </DescriptionListGroup>
+      {availableProjects.length > 0 && (
+        <DescriptionListGroup>
+          <DescriptionListTerm>
+            <HelpLabel
+              help="Filter the report to only include specific projects. Leave empty to include all projects."
+              label="Projects"
+            />
+          </DescriptionListTerm>
+          <DescriptionListDescription>
+            <div className="app-max-w-350">
+              <SearchableMultiSelect
+                id="new-sub-proj"
+                options={availableProjects}
+                selected={new Set(newRow.projects)}
+                onChange={selected => onFieldChange('projects', [...selected])}
+              />
+            </div>
+          </DescriptionListDescription>
+        </DescriptionListGroup>
+      )}
       <DescriptionListGroup>
         <DescriptionListTerm>
           <HelpLabel
@@ -85,7 +122,7 @@ export const NewSubscriptionFields = ({
           <div className="app-max-w-350">
             <ComponentMultiSelect
               id="new-sub-comp"
-              options={availableComponents}
+              options={filteredComponents}
               // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive: runtime data
               selected={new Set(newRow.components || [])}
               onChange={selected => onFieldChange('components', [...selected])}

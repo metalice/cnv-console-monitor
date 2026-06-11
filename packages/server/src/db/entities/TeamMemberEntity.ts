@@ -38,6 +38,9 @@ export class TeamMemberEntity {
   @Column({ nullable: true, type: 'varchar' })
   jira_account_id!: string | null;
 
+  @Column({ default: '', type: 'varchar' })
+  jira_project!: string;
+
   @Column({ nullable: true, type: 'float' })
   mapping_confidence!: number | null;
 

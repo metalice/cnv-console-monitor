@@ -9,6 +9,7 @@ import { AckBanner } from '../components/common/AckBanner';
 import { HealthBanner } from '../components/common/HealthBanner';
 import { AcknowledgeModal } from '../components/modals/AcknowledgeModal';
 import { usePreferences } from '../context/PreferencesContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 import { useDashboardFilters } from '../hooks/useDashboardFilters';
 
 import { DashboardHeader } from './DashboardHeader';
@@ -23,6 +24,7 @@ export const DashboardPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { preferences, setPreference } = usePreferences();
+  const { selectedProject } = useProjectFilter();
   const [ackModalOpen, setAckModalOpen] = useState(false);
   const queries = useDashboardQueries();
 
@@ -147,6 +149,7 @@ export const DashboardPage = () => {
           component={selectedComponent}
           groups={filters.filteredGroups}
           isOpen={ackModalOpen}
+          project={selectedProject}
           onClose={() => setAckModalOpen(false)}
         />
       )}

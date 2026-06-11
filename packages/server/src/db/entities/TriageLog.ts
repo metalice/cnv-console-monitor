@@ -11,6 +11,9 @@ export class TriageLog {
   @PrimaryGeneratedColumn()
   id!: number;
 
+  @Column({ default: '', type: 'varchar' })
+  jira_project!: string;
+
   @Column({ nullable: true, type: 'text' })
   new_value!: string | null;
 

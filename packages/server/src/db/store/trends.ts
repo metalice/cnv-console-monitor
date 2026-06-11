@@ -1,12 +1,15 @@
 import { AppDataSource } from '../data-source';
 import { Launch } from '../entities/Launch';
 
+import { buildComponentProjectFilters } from './filterBuilder';
+
 const launches = () => AppDataSource.getRepository(Launch);
 
 export const getPassRateTrend = async (
   launchName: string,
   days: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<{ date: string; total: number; passed: number; rate: number }[]> => {
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
   const queryBuilder = launches()
@@ -22,6 +25,9 @@ export const getPassRateTrend = async (
   }
   if (component) {
     queryBuilder.andWhere('l.component = :component', { component });
+  }
+  if (jiraProject) {
+    queryBuilder.andWhere('l.jira_project = :jiraProject', { jiraProject });
   }
 
   const rows: Record<string, unknown>[] = await queryBuilder
@@ -39,13 +45,11 @@ export const getPassRateTrend = async (
 export const getPassRateTrendByVersion = async (
   days: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<{ date: string; version: string; total: number; passed: number; rate: number }[]> => {
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
-  const compFilter = component ? ' AND l.component = $2' : '';
-  const params: unknown[] = [sinceMs];
-  if (component) {
-    params.push(component);
-  }
+  const filters = buildComponentProjectFilters(2, { component, jiraProject }, 'l');
+  const params: unknown[] = [sinceMs, ...filters.params];
   const rows: Record<string, unknown>[] = await AppDataSource.query(
     `
     SELECT
@@ -55,7 +59,7 @@ export const getPassRateTrendByVersion = async (
       SUM(l.passed)::int as passed,
       ROUND(CAST(SUM(l.passed) AS NUMERIC) / NULLIF(SUM(l.total), 0) * 100, 1) as rate
     FROM launches l
-    WHERE l.start_time >= $1${compFilter}
+    WHERE l.start_time >= $1${filters.clause}
     GROUP BY date, version
     HAVING SUBSTRING(l.name FROM 'cnv-(\\d+\\.\\d+)') IS NOT NULL
     ORDER BY date, version
@@ -75,6 +79,7 @@ export const getErrorPatterns = async (
   days: number,
   limit: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<
   {
     pattern: string;
@@ -85,11 +90,8 @@ export const getErrorPatterns = async (
   }[]
 > => {
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
-  const compFilter = component ? ' AND l.component = $3' : '';
-  const params: unknown[] = [sinceMs, limit];
-  if (component) {
-    params.push(component);
-  }
+  const filters = buildComponentProjectFilters(3, { component, jiraProject }, 'l');
+  const params: unknown[] = [sinceMs, limit, ...filters.params];
   const rows: Record<string, unknown>[] = await AppDataSource.query(
     `
     SELECT
@@ -100,7 +102,7 @@ export const getErrorPatterns = async (
       TO_CHAR(TO_TIMESTAMP(MAX(ti.start_time) / 1000), 'YYYY-MM-DD') as last_seen
     FROM test_items ti
     JOIN launches l ON ti.launch_rp_id = l.rp_id
-    WHERE ti.error_message IS NOT NULL AND l.start_time >= $1${compFilter}
+    WHERE ti.error_message IS NOT NULL AND l.start_time >= $1${filters.clause}
     GROUP BY LEFT(ti.error_message, 100)
     ORDER BY count DESC
     LIMIT $2
@@ -119,6 +121,7 @@ export const getErrorPatterns = async (
 export const getDefectTypesTrend = async (
   days: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<
   {
     week: string;
@@ -130,11 +133,8 @@ export const getDefectTypesTrend = async (
   }[]
 > => {
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
-  const compFilter = component ? ' AND l.component = $2' : '';
-  const params: unknown[] = [sinceMs];
-  if (component) {
-    params.push(component);
-  }
+  const filters = buildComponentProjectFilters(2, { component, jiraProject }, 'l');
+  const params: unknown[] = [sinceMs, ...filters.params];
   const rows: Record<string, unknown>[] = await AppDataSource.query(
     `
     SELECT
@@ -146,7 +146,7 @@ export const getDefectTypesTrend = async (
       COUNT(*) FILTER (WHERE ti.defect_type LIKE 'ti%' OR ti.defect_type IS NULL)::int as to_investigate
     FROM test_items ti
     JOIN launches l ON ti.launch_rp_id = l.rp_id
-    WHERE ti.status = 'FAILED' AND l.start_time >= $1${compFilter}
+    WHERE ti.status = 'FAILED' AND l.start_time >= $1${filters.clause}
     GROUP BY week
     ORDER BY week
   `,

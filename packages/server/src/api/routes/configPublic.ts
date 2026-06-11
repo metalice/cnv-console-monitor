@@ -28,6 +28,7 @@ router.get('/', async (req: Request, res: Response) => {
     emailEnabled,
     jiraEnabled: config.jira.enabled,
     jiraProjectKey: config.jira.projectKey || undefined,
+    jiraProjectKeys: config.jira.projectKeys.length > 0 ? config.jira.projectKeys : undefined,
     jiraUrl: config.jira.url || undefined,
     polarionUrl: config.polarion.url || undefined,
     reportportalProject: config.reportportal.project,

@@ -2,8 +2,13 @@ import type { TreeNode } from '@cnv-monitor/shared';
 
 import { apiFetch } from './client';
 
-export const fetchTree = (component?: string): Promise<TreeNode[]> =>
-  apiFetch(`/test-explorer/tree${component ? `?component=${encodeURIComponent(component)}` : ''}`);
+export const fetchTree = (component?: string, project?: string): Promise<TreeNode[]> => {
+  const params = new URLSearchParams();
+  if (component) params.set('component', component);
+  if (project) params.set('project', project);
+  const queryStr = params.toString();
+  return apiFetch(`/test-explorer/tree${queryStr ? `?${queryStr}` : ''}`);
+};
 
 export const fetchFileDetail = (
   repoId: string,
@@ -23,8 +28,16 @@ export const syncRepo = (repoId: string): Promise<Record<string, unknown>> =>
 export const syncAllRepos = (): Promise<Record<string, unknown>> =>
   apiFetch('/test-explorer/sync', { method: 'POST' });
 
-export const fetchExplorerStats = (component?: string): Promise<Record<string, unknown>> =>
-  apiFetch(`/test-explorer/stats${component ? `?component=${encodeURIComponent(component)}` : ''}`);
+export const fetchExplorerStats = (
+  component?: string,
+  project?: string,
+): Promise<Record<string, unknown>> => {
+  const params = new URLSearchParams();
+  if (component) params.set('component', component);
+  if (project) params.set('project', project);
+  const queryStr = params.toString();
+  return apiFetch(`/test-explorer/stats${queryStr ? `?${queryStr}` : ''}`);
+};
 
 export type DraftInfo = {
   id: string;

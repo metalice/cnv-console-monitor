@@ -1,5 +1,6 @@
 import { config } from '../config';
 import { logger } from '../logger';
+import { buildProjectFilter } from '../utils/jql';
 import { withRetry } from '../utils/retry';
 
 import { createJiraClient } from './jira-auth';
@@ -114,7 +115,7 @@ export const findExistingIssue = async (
   const shortName = testName.split('.').pop() || testName;
   searchTerms.push(`summary ~ "${shortName.substring(0, 100)}"`);
 
-  const jql = `project = ${config.jira.projectKey} AND (${searchTerms.join(' OR ')}) AND status NOT IN (Closed, Done) ORDER BY updated DESC`;
+  const jql = `${buildProjectFilter()} AND (${searchTerms.join(' OR ')}) AND status NOT IN (Closed, Done) ORDER BY updated DESC`;
 
   try {
     const result = await searchIssues(jql, 5);
@@ -130,6 +131,7 @@ export const createIssue = async (params: {
   description: string;
   labels?: string[];
   component?: string;
+  projectKey?: string;
   rpLaunchUrl?: string;
   rpItemUrl?: string;
 }): Promise<JiraIssue> => {
@@ -138,7 +140,7 @@ export const createIssue = async (params: {
   const fields: Record<string, unknown> = {
     description: params.description,
     issuetype: { name: config.jira.issueType },
-    project: { key: config.jira.projectKey },
+    project: { key: params.projectKey || config.jira.projectKey },
     summary: params.summary,
   };
 
@@ -303,10 +305,11 @@ export type ReportJiraIssue = {
 export const searchTeamTickets = async (
   since: string,
   component?: string,
+  projects?: string[],
 ): Promise<ReportJiraIssue[]> => {
   const client = createJiraClient();
   const componentClause = component ? `AND component = "${component}"` : '';
-  const jql = `project = "${config.jira.projectKey}" ${componentClause} AND updated >= "${since}"`;
+  const jql = `${buildProjectFilter(projects)} ${componentClause} AND updated >= "${since}"`;
   const fields = [
     'summary',
     'status',
@@ -366,6 +369,7 @@ export const createIssueWithToken = async (
     description: string;
     labels?: string[];
     component?: string;
+    projectKey?: string;
   },
 ): Promise<JiraIssue> => {
   const { createJiraClient: makeClient } = await import('./jira-auth');
@@ -374,7 +378,7 @@ export const createIssueWithToken = async (
   const fields: Record<string, unknown> = {
     description: params.description,
     issuetype: { name: config.jira.issueType },
-    project: { key: config.jira.projectKey },
+    project: { key: params.projectKey || config.jira.projectKey },
     summary: params.summary,
   };
 

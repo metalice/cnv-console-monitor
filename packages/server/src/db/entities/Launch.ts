@@ -43,6 +43,10 @@ export class Launch {
   @Column({ nullable: true, type: 'varchar' })
   jenkins_team!: string | null;
 
+  @Column({ default: '', type: 'varchar' })
+  @Index('idx_launches_jira_project')
+  jira_project!: string;
+
   @Column({ type: 'varchar' })
   @Index('idx_launches_name')
   name!: string;

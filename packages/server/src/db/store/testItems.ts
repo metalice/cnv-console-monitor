@@ -3,6 +3,7 @@ import { In } from 'typeorm';
 import { AppDataSource } from '../data-source';
 import { TestItem } from '../entities/TestItem';
 
+import { buildComponentProjectFilters } from './filterBuilder';
 import type { TestItemRecord } from './types';
 
 const testItems = () => AppDataSource.getRepository(TestItem);
@@ -116,25 +117,28 @@ export const getUntriagedItems = async (
   sinceMs: number,
   untilMs?: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<TestItemRecord[]> => {
-  const compFilter = component ? ` AND l.component = $${untilMs ? 3 : 2}` : '';
+  const baseParams: unknown[] = untilMs ? [sinceMs, untilMs] : [sinceMs];
+  const filters = buildComponentProjectFilters(
+    baseParams.length + 1,
+    { component, jiraProject },
+    'l',
+  );
   const query = untilMs
     ? `SELECT ti.* FROM test_items ti
        JOIN launches l ON ti.launch_rp_id = l.rp_id
        WHERE ti.status = 'FAILED'
          AND (ti.defect_type IS NULL OR ti.defect_type = 'ti001' OR ti.defect_type LIKE 'ti_%')
-         AND l.start_time >= $1 AND l.start_time < $2${compFilter}
+         AND l.start_time >= $1 AND l.start_time < $2${filters.clause}
        ORDER BY ti.start_time DESC`
     : `SELECT ti.* FROM test_items ti
        JOIN launches l ON ti.launch_rp_id = l.rp_id
        WHERE ti.status = 'FAILED'
          AND (ti.defect_type IS NULL OR ti.defect_type = 'ti001' OR ti.defect_type LIKE 'ti_%')
-         AND l.start_time >= $1${compFilter}
+         AND l.start_time >= $1${filters.clause}
        ORDER BY ti.start_time DESC`;
-  const params: unknown[] = untilMs ? [sinceMs, untilMs] : [sinceMs];
-  if (component) {
-    params.push(component);
-  }
+  const params = [...baseParams, ...filters.params];
   const rows: Record<string, unknown>[] = await AppDataSource.query(query, params);
   return rows.map(toTestItemRecord);
 };

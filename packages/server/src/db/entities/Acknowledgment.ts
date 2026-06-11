@@ -14,6 +14,9 @@ export class Acknowledgment {
   @PrimaryGeneratedColumn()
   id!: number;
 
+  @Column({ default: '', type: 'varchar' })
+  jira_project!: string;
+
   @Column({ nullable: true, type: 'text' })
   notes!: string | null;
 

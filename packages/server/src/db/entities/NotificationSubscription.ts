@@ -32,6 +32,9 @@ export class NotificationSubscription {
   @Column({ type: 'varchar' })
   name!: string;
 
+  @Column({ default: '[]', type: 'text' })
+  projects!: string;
+
   @Column({ default: '1,2,3,4,5', type: 'varchar' })
   reminder_days!: string;
 

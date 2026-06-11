@@ -1,13 +1,12 @@
-import React from 'react';
-
 import { Divider, ToolbarItem } from '@patternfly/react-core';
 
 import { useComponentFilter } from '../../context/ComponentFilterContext';
 
 import { ComponentMultiSelect } from './ComponentMultiSelect';
 
-export const ComponentToolbar: React.FC = () => {
-  const { availableComponents, selectedComponents, setSelectedComponents } = useComponentFilter();
+export const ComponentToolbar = () => {
+  const { availableComponents, enrichedComponents, selectedComponents, setSelectedComponents } =
+    useComponentFilter();
 
   if (availableComponents.length === 0) {
     return null;
@@ -21,6 +20,7 @@ export const ComponentToolbar: React.FC = () => {
       <ToolbarItem>
         <ComponentMultiSelect
           isCompact
+          enrichedComponents={enrichedComponents}
           id="global-component-filter"
           options={availableComponents}
           selected={selectedComponents}

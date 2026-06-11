@@ -34,6 +34,18 @@ export const TRIAGE_JIRA_GROUP: FeatureGroupProps = {
       description: 'Add comments to test items for team communication.',
       title: 'Comments & Notes',
     },
+    {
+      capabilities: [
+        'Configure multiple Jira projects in Settings',
+        'Filter by project in the masthead toolbar',
+        'Generate team reports spanning components across projects',
+        'Per-project JQL queries and issue creation',
+      ],
+      description:
+        'Monitor multiple Jira projects simultaneously. Configure projects in Settings, filter by project in the masthead, and generate team reports spanning components across different projects.',
+      path: '/settings',
+      title: 'Multi-Project Jira Support',
+    },
   ],
   icon: <BugIcon />,
   title: 'Triage & Jira',

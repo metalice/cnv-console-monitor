@@ -58,6 +58,7 @@ export const CreateQuarantineSchema = z.object({
   component: z.string().optional(),
   createJira: z.boolean().optional(),
   createSkipPr: z.boolean().optional(),
+  project: z.string().optional(),
   reason: z.string().min(1),
   repoId: z.string().uuid().optional(),
   slaDays: z.number().min(1).max(90).optional(),

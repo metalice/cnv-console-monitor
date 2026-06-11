@@ -11,21 +11,29 @@ import {
   testSubscriptionApi,
   updateSubscriptionApi,
 } from '../../api/subscriptions';
+import { useComponentFilter } from '../../context/ComponentFilterContext';
+import { useProjectFilter } from '../../context/ProjectFilterContext';
 
 import type { NewRowState } from './NewSubscriptionForm';
 import type { AlertMessage } from './types';
 
 export const useSubscriptions = () => {
   const queryClient = useQueryClient();
+  const { availableProjects, selectedProject } = useProjectFilter();
+  const { enrichedComponents } = useComponentFilter();
 
   const { data: subs, refetch: refetchSubs } = useQuery({
     queryFn: fetchSubscriptions,
     queryKey: ['subscriptions'],
   });
   const { data: availableComponents } = useQuery({
-    queryFn: () =>
-      import('../../api/client').then(mod => mod.apiFetch<string[]>('/launches/components')),
-    queryKey: ['availableComponents'],
+    queryFn: () => {
+      const projParam = selectedProject ? `?projects=${encodeURIComponent(selectedProject)}` : '';
+      return import('../../api/client').then(mod =>
+        mod.apiFetch<string[]>(`/launches/components${projParam}`),
+      );
+    },
+    queryKey: ['availableComponents', selectedProject],
     staleTime: 5 * 60 * 1000,
   });
 
@@ -42,6 +50,7 @@ export const useSubscriptions = () => {
       name: string;
       type?: 'test' | 'team_report';
       components: string[];
+      projects?: string[];
       slackWebhook: string;
       jiraWebhook: string;
       emailRecipients: string[];
@@ -56,6 +65,7 @@ export const useSubscriptions = () => {
       createSubscriptionApi({
         ...data,
         jiraWebhook: data.jiraWebhook || null,
+        projects: data.projects ?? [],
         reminderDays: '1,2,3,4,5',
         reminderEnabled: data.reminderEnabled ?? false,
         reminderTime: data.reminderTime ?? '10:00',
@@ -141,6 +151,7 @@ export const useSubscriptions = () => {
           : [],
         enabled: false,
         name: newRow.name || 'Test',
+        projects: newRow.projects,
         reminderDays: '1,2,3,4,5',
         reminderEnabled: false,
         reminderTime: '10:00',
@@ -187,6 +198,7 @@ export const useSubscriptions = () => {
       enabled: true,
       jiraWebhook: '',
       name: '',
+      projects: [],
       reminderEnabled: false,
       reminderTime: '10:00',
       schedule: '0 7 * * *',
@@ -206,8 +218,10 @@ export const useSubscriptions = () => {
 
   return {
     availableComponents: availableComponents ?? [],
+    availableProjects,
     createSub,
     deleteSub,
+    enrichedComponents,
     initNewRow,
     newRow,
     newRowTested,

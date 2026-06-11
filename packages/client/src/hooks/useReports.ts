@@ -10,25 +10,31 @@ import {
   sendReport,
   updateReport,
 } from '../api/reports';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 
 const TWO_MINUTES_MS = 2 * 60 * 1000;
 
-export const useReportList = () =>
-  useQuery({
-    queryFn: () => fetchReportList(),
-    queryKey: ['reports', 'list'],
+export const useReportList = () => {
+  const { selectedProject } = useProjectFilter();
+  return useQuery({
+    queryFn: () => fetchReportList(undefined, selectedProject),
+    queryKey: ['reports', 'list', selectedProject],
   });
+};
 
-export const useReport = (weekId: string | undefined, component?: string) =>
-  useQuery({
+export const useReport = (weekId: string | undefined, component?: string) => {
+  const { selectedProject } = useProjectFilter();
+  return useQuery({
     enabled: Boolean(weekId),
-    queryFn: () => fetchReport(weekId ?? '', component),
-    queryKey: ['reports', 'detail', weekId, component],
+    queryFn: () => fetchReport(weekId ?? '', component, selectedProject),
+    queryKey: ['reports', 'detail', weekId, component, selectedProject],
     staleTime: TWO_MINUTES_MS,
   });
+};
 
 export const useUpdateReport = () => {
   const queryClient = useQueryClient();
+  const { selectedProject } = useProjectFilter();
   return useMutation({
     mutationFn: ({
       component,
@@ -38,9 +44,12 @@ export const useUpdateReport = () => {
       component?: string;
       data: UpdateReportRequest;
       weekId: string;
-    }) => updateReport(weekId, data, component),
+    }) => updateReport(weekId, data, component, selectedProject),
     onSuccess: (updated: TeamReport) => {
-      queryClient.setQueryData(['reports', 'detail', updated.weekId, updated.component], updated);
+      queryClient.setQueryData(
+        ['reports', 'detail', updated.weekId, updated.component, selectedProject],
+        updated,
+      );
       void queryClient.invalidateQueries({ queryKey: ['reports', 'list'] });
     },
   });
@@ -48,9 +57,10 @@ export const useUpdateReport = () => {
 
 export const useFinalizeReport = () => {
   const queryClient = useQueryClient();
+  const { selectedProject } = useProjectFilter();
   return useMutation({
     mutationFn: ({ component, weekId }: { component?: string; weekId: string }) =>
-      finalizeReport(weekId, component),
+      finalizeReport(weekId, component, selectedProject),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['reports'] });
     },
@@ -59,9 +69,10 @@ export const useFinalizeReport = () => {
 
 export const useSendReport = () => {
   const queryClient = useQueryClient();
+  const { selectedProject } = useProjectFilter();
   return useMutation({
     mutationFn: ({ component, weekId }: { component?: string; weekId: string }) =>
-      sendReport(weekId, component),
+      sendReport(weekId, component, selectedProject),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['reports'] });
     },

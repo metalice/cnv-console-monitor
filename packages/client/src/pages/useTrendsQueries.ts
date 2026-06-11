@@ -21,45 +21,47 @@ import {
   computeVersionHealth,
 } from '../components/trends/trendUtils';
 import { useComponentFilter } from '../context/ComponentFilterContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 
 export const useTrendsQueries = () => {
   const { selectedComponent } = useComponentFilter();
+  const { selectedProject } = useProjectFilter();
 
   const { data: trends } = useQuery({
-    queryFn: () => fetchTrends('', 30, selectedComponent),
-    queryKey: ['trends', selectedComponent],
+    queryFn: () => fetchTrends('', 30, selectedComponent, selectedProject),
+    queryKey: ['trends', selectedComponent, selectedProject],
   });
   const { data: versionTrends, isLoading: versionLoading } = useQuery({
-    queryFn: () => fetchTrendsByVersion(30, selectedComponent),
-    queryKey: ['trendsByVersion', selectedComponent],
+    queryFn: () => fetchTrendsByVersion(30, selectedComponent, selectedProject),
+    queryKey: ['trendsByVersion', selectedComponent, selectedProject],
   });
   const { data: heatmapData, isLoading: heatmapLoading } = useQuery({
-    queryFn: () => fetchHeatmap(14, 20, selectedComponent),
-    queryKey: ['heatmap', selectedComponent],
+    queryFn: () => fetchHeatmap(14, 20, selectedComponent, selectedProject),
+    queryKey: ['heatmap', selectedComponent, selectedProject],
   });
   const { data: topFailures, isLoading: topLoading } = useQuery({
-    queryFn: () => fetchTopFailures(30, 15, selectedComponent),
-    queryKey: ['topFailures', selectedComponent],
+    queryFn: () => fetchTopFailures(30, 15, selectedComponent, selectedProject),
+    queryKey: ['topFailures', selectedComponent, selectedProject],
   });
   const { data: aiAccuracy } = useQuery({
-    queryFn: () => fetchAIAccuracy(90, selectedComponent),
-    queryKey: ['aiAccuracy', selectedComponent],
+    queryFn: () => fetchAIAccuracy(90, selectedComponent, selectedProject),
+    queryKey: ['aiAccuracy', selectedComponent, selectedProject],
   });
   const { data: clusterData } = useQuery({
-    queryFn: () => fetchClusterReliability(30, selectedComponent),
-    queryKey: ['clusterReliability', selectedComponent],
+    queryFn: () => fetchClusterReliability(30, selectedComponent, selectedProject),
+    queryKey: ['clusterReliability', selectedComponent, selectedProject],
   });
   const { data: errorPatterns } = useQuery({
-    queryFn: () => fetchErrorPatterns(30, 10, selectedComponent),
-    queryKey: ['errorPatterns', selectedComponent],
+    queryFn: () => fetchErrorPatterns(30, 10, selectedComponent, selectedProject),
+    queryKey: ['errorPatterns', selectedComponent, selectedProject],
   });
   const { data: defectTrend } = useQuery({
-    queryFn: () => fetchDefectTypesTrend(90, selectedComponent),
-    queryKey: ['defectTypesTrend', selectedComponent],
+    queryFn: () => fetchDefectTypesTrend(90, selectedComponent, selectedProject),
+    queryKey: ['defectTypesTrend', selectedComponent, selectedProject],
   });
   const { data: hourlyData } = useQuery({
-    queryFn: () => fetchFailuresByHour(30, selectedComponent),
-    queryKey: ['failuresByHour', selectedComponent],
+    queryFn: () => fetchFailuresByHour(30, selectedComponent, selectedProject),
+    queryKey: ['failuresByHour', selectedComponent, selectedProject],
   });
 
   const summaryStats = useMemo(() => computeSummaryStats(trends), [trends]);

@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { fetchReportPollStatus, triggerReportPoll } from '../api/reportPoll';
 import { useComponentFilter } from '../context/ComponentFilterContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 import { useToast } from '../context/ToastContext';
 
 const POLL_INTERVAL_MS = 2_000;
@@ -25,6 +26,7 @@ export const useReportPollStatus = ({ silent = false } = {}) => {
   const [isStarting, setIsStarting] = useState(false);
   const queryClient = useQueryClient();
   const { selectedComponent } = useComponentFilter();
+  const { selectedProject } = useProjectFilter();
   const { addToast } = useToast();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeRef = useRef(false);
@@ -41,7 +43,7 @@ export const useReportPollStatus = ({ silent = false } = {}) => {
     if (!activeRef.current) return;
 
     try {
-      const updated = await fetchReportPollStatus(selectedComponent);
+      const updated = await fetchReportPollStatus(selectedComponent, selectedProject);
       setStatus(updated);
 
       if (updated.status === 'completed') {
@@ -65,7 +67,7 @@ export const useReportPollStatus = ({ silent = false } = {}) => {
     timerRef.current = setTimeout(() => {
       pollOnce().catch(() => undefined);
     }, POLL_INTERVAL_MS);
-  }, [addToast, queryClient, selectedComponent, silent, stopPolling]);
+  }, [addToast, queryClient, selectedComponent, selectedProject, silent, stopPolling]);
 
   const startPolling = useCallback(() => {
     stopPolling();
@@ -76,7 +78,7 @@ export const useReportPollStatus = ({ silent = false } = {}) => {
   }, [pollOnce, stopPolling]);
 
   useEffect(() => {
-    fetchReportPollStatus(selectedComponent)
+    fetchReportPollStatus(selectedComponent, selectedProject)
       .then(initial => {
         setStatus(initial);
         if (initial.status === 'running') {
@@ -87,24 +89,30 @@ export const useReportPollStatus = ({ silent = false } = {}) => {
       .catch(() => undefined);
 
     return stopPolling;
-  }, [selectedComponent, startPolling, stopPolling]);
+  }, [selectedComponent, selectedProject, startPolling, stopPolling]);
 
   const trigger = useCallback(
-    async (params?: { components?: string[]; since?: string; until?: string }) => {
+    async (params?: {
+      components?: string[];
+      projects?: string[];
+      since?: string;
+      until?: string;
+    }) => {
       setIsStarting(true);
       try {
         await triggerReportPoll({
           component: selectedComponent,
+          project: selectedProject,
           ...params,
         });
-        const updated = await fetchReportPollStatus(selectedComponent);
+        const updated = await fetchReportPollStatus(selectedComponent, selectedProject);
         setStatus(updated);
         startPolling();
       } finally {
         setIsStarting(false);
       }
     },
-    [selectedComponent, startPolling],
+    [selectedComponent, selectedProject, startPolling],
   );
 
   return { isStarting, status, trigger };

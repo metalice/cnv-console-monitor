@@ -56,9 +56,11 @@ router.get('/velocity', async (req: Request, res: Response, next: NextFunction) 
   }
 });
 
-router.get('/sla-compliance', async (_req: Request, res: Response, next: NextFunction) => {
+router.get('/sla-compliance', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const data = await getSlaCompliance();
+    const component = (req.query.component as string) || undefined;
+    const project = (req.query.project as string) || undefined;
+    const data = await getSlaCompliance(component, project);
     res.json(data);
   } catch (err) {
     next(err);
@@ -68,7 +70,8 @@ router.get('/sla-compliance', async (_req: Request, res: Response, next: NextFun
 router.get('/pass-rate-impact', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const component = (req.query.component as string) || undefined;
-    const data = await getPassRateImpact(component);
+    const project = (req.query.project as string) || undefined;
+    const data = await getPassRateImpact(component, project);
     res.json(data);
   } catch (err) {
     next(err);

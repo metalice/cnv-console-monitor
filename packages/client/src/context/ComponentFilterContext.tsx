@@ -8,24 +8,36 @@ import React, {
   useState,
 } from 'react';
 
+import { type EnrichedComponent } from '@cnv-monitor/shared';
+
 import { useQuery } from '@tanstack/react-query';
 
 import { apiFetch } from '../api/client';
 
 import { usePreferences } from './PreferencesContext';
+import { useProjectFilter } from './ProjectFilterContext';
 
 type ComponentFilterContextValue = {
+  availableComponents: string[];
+  enrichedComponents: EnrichedComponent[];
+  selectedComponent: string | undefined;
   selectedComponents: Set<string>;
   setSelectedComponents: (value: Set<string>) => void;
-  availableComponents: string[];
-  selectedComponent: string | undefined;
 };
 
 const ComponentFilterContext = createContext<ComponentFilterContextValue | null>(null);
 
 export const ComponentFilterProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { loaded: prefsLoaded, preferences, setPreference } = usePreferences();
+  const { selectedProjects } = useProjectFilter();
   const [selectedComponents, setSelectedComponentsRaw] = useState(new Set<string>());
+
+  const projectsParam = useMemo(
+    () => (selectedProjects.size > 0 ? [...selectedProjects].join(',') : ''),
+    [selectedProjects],
+  );
+
+  const prevProjectsRef = useRef(projectsParam);
 
   const initializedRef = useRef(false);
   useEffect(() => {
@@ -59,11 +71,42 @@ export const ComponentFilterProvider: React.FC<{ children: React.ReactNode }> = 
     [setPreference],
   );
 
-  const { data: availableComponents } = useQuery({
-    queryFn: () => apiFetch<string[]>('/launches/components'),
-    queryKey: ['availableComponents'],
+  useEffect(() => {
+    if (prevProjectsRef.current === projectsParam) {
+      return;
+    }
+    prevProjectsRef.current = projectsParam;
+    if (selectedComponents.size > 0) {
+      setSelectedComponents(new Set<string>());
+    }
+  }, [projectsParam, selectedComponents.size, setSelectedComponents]);
+
+  const { data: enrichedComponents, isPlaceholderData } = useQuery({
+    queryFn: () => {
+      const query = projectsParam ? `?projects=${encodeURIComponent(projectsParam)}` : '';
+      return apiFetch<EnrichedComponent[]>(`/launches/components${query}`);
+    },
+    queryKey: ['availableComponents', projectsParam],
     staleTime: 5 * 60 * 1000,
   });
+
+  const hasProjectFilter = selectedProjects.size > 0;
+
+  const resolvedComponents = useMemo(() => {
+    if (isPlaceholderData) {
+      return [];
+    }
+    const all = enrichedComponents ?? [];
+    if (!hasProjectFilter) {
+      return all;
+    }
+    return all.filter(comp => comp.projects.length > 0);
+  }, [enrichedComponents, isPlaceholderData, hasProjectFilter]);
+
+  const availableComponents = useMemo(
+    () => resolvedComponents.map(comp => comp.name),
+    [resolvedComponents],
+  );
 
   const selectedComponent = useMemo(
     () => (selectedComponents.size === 1 ? [...selectedComponents][0] : undefined),
@@ -72,12 +115,19 @@ export const ComponentFilterProvider: React.FC<{ children: React.ReactNode }> = 
 
   const value = useMemo<ComponentFilterContextValue>(
     () => ({
-      availableComponents: availableComponents ?? [],
+      availableComponents,
+      enrichedComponents: resolvedComponents,
       selectedComponent,
       selectedComponents,
       setSelectedComponents,
     }),
-    [selectedComponents, setSelectedComponents, availableComponents, selectedComponent],
+    [
+      selectedComponents,
+      setSelectedComponents,
+      availableComponents,
+      resolvedComponents,
+      selectedComponent,
+    ],
   );
 
   return (

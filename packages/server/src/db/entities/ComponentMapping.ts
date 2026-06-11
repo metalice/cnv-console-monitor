@@ -8,6 +8,9 @@ export class ComponentMapping {
   @CreateDateColumn()
   created_at!: Date;
 
+  @Column({ default: '', type: 'varchar' })
+  jira_project!: string;
+
   @PrimaryColumn({ type: 'varchar' })
   pattern!: string;
 

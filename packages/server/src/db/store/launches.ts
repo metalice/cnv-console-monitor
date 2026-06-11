@@ -20,6 +20,7 @@ const toLaunchRecord = (row: Launch): LaunchRecord => ({
   jenkins_metadata: row.jenkins_metadata ?? undefined,
   jenkins_status: row.jenkins_status ?? undefined,
   jenkins_team: row.jenkins_team ?? undefined,
+  jira_project: row.jira_project || undefined,
   name: row.name,
   number: row.number,
   ocp_version: row.ocp_version ?? undefined,

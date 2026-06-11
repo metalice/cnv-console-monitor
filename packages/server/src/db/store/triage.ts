@@ -34,6 +34,12 @@ export const getActivityLog = async (
     ackWhere.push(`a.component = ${componentParam}`);
     params.push(filters.component);
   }
+  if (filters.jiraProject) {
+    const jpParam = nextParam();
+    triageWhere.push(`tl.jira_project = ${jpParam}`);
+    ackWhere.push(`a.jira_project = ${jpParam}`);
+    params.push(filters.jiraProject);
+  }
   if (filters.user) {
     const userParam = nextParam();
     triageWhere.push(`tl.performed_by = ${userParam}`);

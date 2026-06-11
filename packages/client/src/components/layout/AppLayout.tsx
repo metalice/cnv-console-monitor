@@ -32,6 +32,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { useComponentFilter } from '../../context/ComponentFilterContext';
 import { usePreferences } from '../../context/PreferencesContext';
+import { useProjectFilter } from '../../context/ProjectFilterContext';
 import { useUnreadFeedbackCount } from '../../hooks/useFeedback';
 
 import { AppMasthead } from './AppMasthead';
@@ -63,11 +64,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const navigate = useNavigate();
   const { isAdmin, user } = useAuth();
   const { selectedComponents } = useComponentFilter();
+  const { selectedProjects } = useProjectFilter();
 
   const navigateWithFilter = (path: string) => {
     const params = new URLSearchParams();
     if (selectedComponents.size > 0) {
       params.set('components', [...selectedComponents].join(','));
+    }
+    if (selectedProjects.size > 0) {
+      params.set('projects', [...selectedProjects].join(','));
     }
     const searchParams = params.toString();
     navigate(searchParams ? `${path}?${searchParams}` : path);

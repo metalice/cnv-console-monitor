@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { ActivityFilters } from '../api/activity';
 import { useComponentFilter } from '../context/ComponentFilterContext';
 import { useDate } from '../context/DateContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 
 type LocalFilters = {
   action?: string;
@@ -16,6 +17,7 @@ const URL_KEYS: (keyof LocalFilters)[] = ['action', 'user', 'search'];
 export const useActivityFilters = () => {
   const { since, until } = useDate();
   const { selectedComponent } = useComponentFilter();
+  const { selectedProject } = useProjectFilter();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [localFilters, setLocalFiltersRaw] = useState<LocalFilters>(() => {
@@ -57,22 +59,25 @@ export const useActivityFilters = () => {
   );
 
   const component = selectedComponent || undefined;
+  const project = selectedProject;
 
   const tableFilters: ActivityFilters = useMemo(
     () => ({
       component,
+      project,
       ...localFilters,
     }),
-    [component, localFilters],
+    [component, project, localFilters],
   );
 
   const statsFilters: ActivityFilters = useMemo(
     () => ({
       component,
+      project,
       since: new Date(since).toISOString(),
       until: new Date(until).toISOString(),
     }),
-    [since, until, component],
+    [since, until, component, project],
   );
 
   const clearAll = useCallback(() => {

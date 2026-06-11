@@ -8,6 +8,7 @@ export const fetchChecklist = (
   component?: string,
   status = 'open',
   version?: string,
+  project?: string,
 ): Promise<ChecklistTask[]> => {
   const params = new URLSearchParams();
   if (component) {
@@ -18,6 +19,9 @@ export const fetchChecklist = (
   }
   if (version) {
     params.set('version', version);
+  }
+  if (project) {
+    params.set('project', project);
   }
   return apiFetch(`/releases/checklist?${params.toString()}`);
 };

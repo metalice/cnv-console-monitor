@@ -17,6 +17,7 @@ export type ActivityFilterPreset = {
 
 export type UserPreferences = {
   dashboardComponents?: string[];
+  dashboardProjects?: string[];
   dashboardVersion?: string;
   dashboardView?: string;
   dateRange?: string;

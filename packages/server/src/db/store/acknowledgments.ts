@@ -18,6 +18,7 @@ export const addAcknowledgment = async (ack: AcknowledgmentRecord): Promise<void
   await acknowledgments().save({
     component: ack.component ?? null,
     date: ack.date,
+    jira_project: ack.jira_project ?? '',
     notes: ack.notes ?? null,
     reviewer: ack.reviewer,
   });
@@ -26,10 +27,14 @@ export const addAcknowledgment = async (ack: AcknowledgmentRecord): Promise<void
 export const getAcknowledgmentsForDate = async (
   date: string,
   component?: string,
+  jiraProject?: string,
 ): Promise<AcknowledgmentRecord[]> => {
   const where: Record<string, unknown> = { date };
   if (component) {
     where.component = component;
+  }
+  if (jiraProject) {
+    where.jira_project = jiraProject;
   }
   const rows = await acknowledgments().find({
     order: { acknowledged_at: 'ASC' },
@@ -42,10 +47,14 @@ export const deleteAcknowledgment = async (
   date: string,
   reviewer: string,
   component?: string,
+  jiraProject?: string,
 ): Promise<void> => {
   const where: Record<string, unknown> = { date, reviewer };
   if (component) {
     where.component = component;
+  }
+  if (jiraProject) {
+    where.jira_project = jiraProject;
   }
   await acknowledgments().delete(where);
 };

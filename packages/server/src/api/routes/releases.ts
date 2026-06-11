@@ -22,7 +22,7 @@ import { config } from '../../config';
 import { logger, setResponseError } from '../../logger';
 
 import checklistActionsRouter from './releases-actions';
-import { createJiraClient, sanitizeJql } from './releases-helpers';
+import { buildProjectFilter, createJiraClient, sanitizeJql } from './releases-helpers';
 
 const log = logger.child({ module: 'Releases' });
 const router = Router();
@@ -335,11 +335,7 @@ router.get('/checklist', async (req: Request, res: Response, _next: NextFunction
     const status = (req.query.status as string) || 'open';
     const version = req.query.version ? sanitizeJql(req.query.version as string) : undefined;
 
-    const jqlParts = [
-      `project = ${config.jira.projectKey}`,
-      `labels = CNV-Release-Checklist`,
-      `issuetype = Task`,
-    ];
+    const jqlParts = [buildProjectFilter(), `labels = CNV-Release-Checklist`, `issuetype = Task`];
     if (component) {
       jqlParts.push(`component = "${component}"`);
     }
@@ -487,7 +483,7 @@ router.get('/:version/blockers', async (req: Request, res: Response, _next: Next
   try {
     const version = sanitizeJql((req.params.version as string).replace('cnv-', ''));
     const client = createJiraClient();
-    const jql = `project = ${config.jira.projectKey} AND type = Bug AND priority in (Blocker, Critical) AND fixVersion ~ "${version}" AND status != Closed ORDER BY priority ASC, created ASC`;
+    const jql = `${buildProjectFilter()} AND type = Bug AND priority in (Blocker, Critical) AND fixVersion ~ "${version}" AND status != Closed ORDER BY priority ASC, created ASC`;
     const response = await jiraSearch(
       client,
       jql,
@@ -836,7 +832,7 @@ const runChangelogJob = async (
           job,
           `Querying Jira for issues with fixVersion = "${targetVersion}" (full depth: comments, links, subtasks)`,
         );
-        const jql = `project = ${config.jira.projectKey} AND fixVersion = "${sanitizeJql(targetVersion)}" ORDER BY priority ASC, updated DESC`;
+        const jql = `${buildProjectFilter()} AND fixVersion = "${sanitizeJql(targetVersion)}" ORDER BY priority ASC, updated DESC`;
         let startAt = 0;
         const pageSize = 50;
         /* eslint-disable @typescript-eslint/no-unnecessary-condition -- defensive: runtime data from Jira API */
@@ -1449,8 +1445,11 @@ const runChangelogJob = async (
       for (const issue of issues) {
         if (epicKeys.has(issue.key as string) && issue.epicChildren) {
           const childrenText = issue.epicChildren as string;
-          const childKeyMatches = childrenText.match(/\bCNV-\d+\b/g) ?? [];
-          childKeyMatches.forEach(k => epicChildKeys.add(k));
+          // eslint-disable-next-line security/detect-non-literal-regexp -- pattern from validated config, not user input
+          const issueKeyPattern = new RegExp(`\\b${config.jira.projectKey}-\\d+\\b`, 'g');
+          for (const match of childrenText.matchAll(issueKeyPattern)) {
+            epicChildKeys.add(match[0]);
+          }
         }
       }
       if (epicChildKeys.size > 0) {
@@ -1458,7 +1457,9 @@ const runChangelogJob = async (
         for (const issue of issues) {
           const parent = issue.parent as string;
           if (parent) {
-            const parentKeyMatch = /\b(CNV-\d+)\b/.exec(parent);
+            // eslint-disable-next-line security/detect-non-literal-regexp -- pattern from validated config, not user input
+            const parentIssueKeyPattern = new RegExp(`\\b(${config.jira.projectKey}-\\d+)\\b`);
+            const parentKeyMatch = parentIssueKeyPattern.exec(parent);
             // eslint-disable-next-line max-depth
             if (parentKeyMatch && epicKeys.has(parentKeyMatch[1])) {
               parentKeys.add(issue.key as string);

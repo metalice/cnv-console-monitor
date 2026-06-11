@@ -10,12 +10,16 @@ import { apiFetch, apiPost } from './client';
 export const fetchAckStatus = (
   date?: string,
   component?: string,
+  project?: string,
 ): Promise<AcknowledgmentStatus> => {
-  const componentParam = component ? `?component=${encodeURIComponent(component)}` : '';
+  const params = new URLSearchParams();
+  if (component) params.set('component', component);
+  if (project) params.set('project', project);
+  const query = params.toString() ? `?${params.toString()}` : '';
   if (date) {
-    return apiFetch(`/acknowledgment/${date}${componentParam}`);
+    return apiFetch(`/acknowledgment/${date}${query}`);
   }
-  return apiFetch(`/acknowledgment/today${componentParam}`);
+  return apiFetch(`/acknowledgment/today${query}`);
 };
 
 export const submitAcknowledgment = (data: AcknowledgeRequest): Promise<AcknowledgmentStatus> =>

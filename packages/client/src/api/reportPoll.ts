@@ -5,6 +5,8 @@ import { apiFetch, apiPost } from './client';
 type TriggerParams = {
   component?: string;
   components?: string[];
+  project?: string;
+  projects?: string[];
   since?: string;
   until?: string;
 };
@@ -13,13 +15,21 @@ export const triggerReportPoll = (params: TriggerParams = {}): Promise<{ message
   const query = new URLSearchParams();
   if (params.component) query.set('component', params.component);
   if (params.components?.length) query.set('components', params.components.join(','));
+  if (params.project) query.set('project', params.project);
+  if (params.projects?.length) query.set('projects', params.projects.join(','));
   if (params.since) query.set('since', params.since);
   if (params.until) query.set('until', params.until);
   const queryStr = query.toString();
   return apiPost(`/report-poll${queryStr ? `?${queryStr}` : ''}`, {});
 };
 
-export const fetchReportPollStatus = (component?: string): Promise<ReportPollStatus> => {
-  const query = component ? `?component=${encodeURIComponent(component)}` : '';
-  return apiFetch(`/report-poll/status${query}`);
+export const fetchReportPollStatus = (
+  component?: string,
+  project?: string,
+): Promise<ReportPollStatus> => {
+  const params = new URLSearchParams();
+  if (component) params.set('component', component);
+  if (project) params.set('project', project);
+  const queryStr = params.toString();
+  return apiFetch(`/report-poll/status${queryStr ? `?${queryStr}` : ''}`);
 };

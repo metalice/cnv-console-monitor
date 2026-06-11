@@ -4,7 +4,10 @@ import { TeamMemberEntity } from '../entities/TeamMemberEntity';
 
 const repo = () => AppDataSource.getRepository(TeamMemberEntity);
 
-export const listActiveTeamMembers = async (component?: string): Promise<TeamMemberEntity[]> => {
+export const listActiveTeamMembers = async (
+  component?: string,
+  jiraProject?: string,
+): Promise<TeamMemberEntity[]> => {
   const query = repo()
     .createQueryBuilder('tm')
     .where('tm.is_active = :active', { active: true })
@@ -15,14 +18,25 @@ export const listActiveTeamMembers = async (component?: string): Promise<TeamMem
     query.andWhere('tm.component = :component', { component });
   }
 
+  if (jiraProject) {
+    query.andWhere('tm.jira_project = :jiraProject', { jiraProject });
+  }
+
   return query.getMany();
 };
 
-export const listAllTeamMembers = async (component?: string): Promise<TeamMemberEntity[]> => {
+export const listAllTeamMembers = async (
+  component?: string,
+  jiraProject?: string,
+): Promise<TeamMemberEntity[]> => {
   const query = repo().createQueryBuilder('tm').orderBy('tm.display_name', 'ASC');
 
   if (component) {
     query.where('tm.component = :component', { component });
+  }
+
+  if (jiraProject) {
+    query.andWhere('tm.jira_project = :jiraProject', { jiraProject });
   }
 
   return query.getMany();

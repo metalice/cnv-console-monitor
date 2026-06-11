@@ -40,6 +40,10 @@ export class Quarantine {
   @Column({ length: 50, nullable: true, type: 'varchar' })
   jira_key!: string | null;
 
+  @Column({ default: '', type: 'varchar' })
+  @Index('idx_quarantines_jira_project')
+  jira_project!: string;
+
   @CreateDateColumn()
   quarantined_at!: Date;
 

@@ -21,16 +21,18 @@ const ONE_MINUTE_MS = 60_000;
 
 type QuarantineByComponentProps = {
   onSelectComponent?: (component: string | null) => void;
+  project?: string;
   selectedComponent?: string | null;
 };
 
 export const QuarantineByComponent = ({
   onSelectComponent,
+  project,
   selectedComponent,
 }: QuarantineByComponentProps) => {
   const { data, isError, isLoading } = useQuery<ComponentQuarantine[]>({
-    queryFn: fetchQuarantinesByComponent,
-    queryKey: ['quarantinesByComponent'],
+    queryFn: () => fetchQuarantinesByComponent(project),
+    queryKey: ['quarantinesByComponent', project],
     staleTime: ONE_MINUTE_MS,
   });
 

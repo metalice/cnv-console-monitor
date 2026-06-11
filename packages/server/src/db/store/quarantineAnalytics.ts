@@ -12,6 +12,7 @@ import type {
 import { AppDataSource } from '../data-source';
 import { type Quarantine } from '../entities/Quarantine';
 
+import { buildDualAliasFilters } from './filterBuilder';
 import { quarantineRepo } from './quarantines';
 
 const MS_PER_DAY = 86_400_000;
@@ -192,10 +193,12 @@ export const getQuarantinesByComponent = async (): Promise<ComponentQuarantine[]
 export const getQuarantineVelocity = async (
   days = 30,
   component?: string,
+  jiraProject?: string,
 ): Promise<QuarantineVelocityPoint[]> => {
-  const compFilter = component ? 'AND component = $2' : '';
-  const compFilterAliased = component ? 'AND q.component = $2' : '';
-  const params: unknown[] = component ? [days, component] : [days];
+  const dual = buildDualAliasFilters(2, 'q', { component, jiraProject });
+  const compFilter = dual.unaliased;
+  const compFilterAliased = dual.aliased;
+  const params: unknown[] = [days, ...dual.params];
 
   const rows: DbRow[] = await AppDataSource.query(
     `
@@ -250,8 +253,16 @@ export const getQuarantineVelocity = async (
   }));
 };
 
-export const getSlaCompliance = async (): Promise<SlaCompliance> => {
-  const rows: DbRow[] = await AppDataSource.query(`
+export const getSlaCompliance = async (
+  component?: string,
+  jiraProject?: string,
+): Promise<SlaCompliance> => {
+  const dual = buildDualAliasFilters(1, 'q', { component, jiraProject });
+  const compFilter = dual.unaliased;
+  const params = dual.params;
+
+  const rows: DbRow[] = await AppDataSource.query(
+    `
     WITH resolved AS (
       SELECT
         id,
@@ -259,10 +270,12 @@ export const getSlaCompliance = async (): Promise<SlaCompliance> => {
         CASE WHEN resolved_at <= sla_deadline THEN 1 ELSE 0 END AS within_sla
       FROM quarantines
       WHERE status = 'resolved' AND resolved_at IS NOT NULL
+      ${compFilter}
     ),
     re_quarantined AS (
       SELECT test_name, COUNT(*) AS cnt
       FROM quarantines
+      WHERE 1=1 ${compFilter}
       GROUP BY test_name
       HAVING COUNT(*) > 1
     )
@@ -275,14 +288,16 @@ export const getSlaCompliance = async (): Promise<SlaCompliance> => {
       END AS compliance_rate,
       COALESCE(AVG(duration_days), 0) AS avg_resolution_days,
       (SELECT CASE
-        WHEN (SELECT COUNT(DISTINCT test_name) FROM quarantines) = 0 THEN 0
+        WHEN (SELECT COUNT(DISTINCT test_name) FROM quarantines WHERE 1=1 ${compFilter}) = 0 THEN 0
         ELSE ROUND(
           (SELECT COUNT(*) FROM re_quarantined)::numeric
-          / (SELECT COUNT(DISTINCT test_name) FROM quarantines) * 100
+          / (SELECT COUNT(DISTINCT test_name) FROM quarantines WHERE 1=1 ${compFilter}) * 100
         )
       END) AS re_quarantine_rate
     FROM resolved
-  `);
+  `,
+    params,
+  );
   const row: DbRow = rows[0] ?? {};
   return {
     avgResolutionDays: parseFloat(str(row.avg_resolution_days)),
@@ -293,9 +308,14 @@ export const getSlaCompliance = async (): Promise<SlaCompliance> => {
   };
 };
 
-export const getPassRateImpact = async (component?: string): Promise<PassRateImpact> => {
-  const compFilter = component ? 'AND l.component = $1' : '';
-  const params: unknown[] = component ? [component] : [];
+export const getPassRateImpact = async (
+  component?: string,
+  jiraProject?: string,
+): Promise<PassRateImpact> => {
+  const dual = buildDualAliasFilters(1, 'l', { component, jiraProject });
+  const compFilter = dual.aliased;
+  const compFilterQ = dual.unaliased;
+  const params: unknown[] = dual.params;
 
   const rows: DbRow[] = await AppDataSource.query(
     `
@@ -306,7 +326,7 @@ export const getPassRateImpact = async (component?: string): Promise<PassRateImp
         TRIM(REGEXP_REPLACE(test_name, 'ID\\([^)]*\\)\\s*', '', 'g')) AS stripped
       FROM quarantines
       WHERE status IN ('active', 'overdue')
-      ${component ? 'AND component = $1' : ''}
+      ${compFilterQ}
     ),
     latest_launches AS (
       SELECT rp_id, passed, failed, skipped, total

@@ -24,12 +24,13 @@ const TWO_MINUTES_MS = 120_000;
 
 type SkipInsightsProps = {
   component?: string;
+  project?: string;
 };
 
-export const SkipInsights = ({ component }: SkipInsightsProps) => {
+export const SkipInsights = ({ component, project }: SkipInsightsProps) => {
   const { data, isError, isLoading } = useQuery<SkipInsightsType>({
-    queryFn: () => fetchSkipInsights(component),
-    queryKey: ['skipInsights', component],
+    queryFn: () => fetchSkipInsights(component, project),
+    queryKey: ['skipInsights', component, project],
     staleTime: TWO_MINUTES_MS,
   });
 

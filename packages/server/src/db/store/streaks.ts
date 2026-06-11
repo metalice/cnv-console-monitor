@@ -1,5 +1,6 @@
 import { AppDataSource } from '../data-source';
 
+import { buildComponentProjectFilters } from './filterBuilder';
 import type { FailureStreakInfo, RunStatus, TestItemRecord } from './types';
 
 /* eslint-disable @typescript-eslint/no-unnecessary-condition -- defensive: DB data */
@@ -103,13 +104,11 @@ export const getCurrentlyFailingTests = async (): Promise<TestItemRecord[]> => {
 export const getFailuresByHour = async (
   days: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<{ hour: number; total: number; failed: number; failRate: number }[]> => {
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
-  const compFilter = component ? ' AND component = $2' : '';
-  const params: unknown[] = [sinceMs];
-  if (component) {
-    params.push(component);
-  }
+  const filters = buildComponentProjectFilters(2, { component, jiraProject }, 'launches');
+  const params: unknown[] = [sinceMs, ...filters.params];
   const rows: Record<string, unknown>[] = await AppDataSource.query(
     `
     SELECT
@@ -118,7 +117,7 @@ export const getFailuresByHour = async (
       COUNT(*) FILTER (WHERE status = 'FAILED')::int as failed,
       ROUND(COUNT(*) FILTER (WHERE status = 'FAILED')::numeric / NULLIF(COUNT(*), 0) * 100, 1) as fail_rate
     FROM launches
-    WHERE start_time >= $1${compFilter}
+    WHERE start_time >= $1${filters.clause}
     GROUP BY hour
     ORDER BY hour
   `,
@@ -135,15 +134,13 @@ export const getFailuresByHour = async (
 export const getClusterReliability = async (
   days: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<
   { cluster: string; total: number; passed: number; failed: number; passRate: number }[]
 > => {
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
-  const compFilter = component ? ' AND component = $2' : '';
-  const params: unknown[] = [sinceMs];
-  if (component) {
-    params.push(component);
-  }
+  const filters = buildComponentProjectFilters(2, { component, jiraProject }, 'launches');
+  const params: unknown[] = [sinceMs, ...filters.params];
   const rows: Record<string, unknown>[] = await AppDataSource.query(
     `
     SELECT
@@ -153,7 +150,7 @@ export const getClusterReliability = async (
       COUNT(*) FILTER (WHERE status = 'FAILED')::int as failed,
       ROUND(COUNT(*) FILTER (WHERE status = 'PASSED')::numeric / NULLIF(COUNT(*), 0) * 100, 1) as pass_rate
     FROM launches
-    WHERE cluster_name IS NOT NULL AND cluster_name != '' AND start_time >= $1${compFilter}
+    WHERE cluster_name IS NOT NULL AND cluster_name != '' AND start_time >= $1${filters.clause}
     GROUP BY cluster_name
     HAVING COUNT(*) >= 3
     ORDER BY pass_rate ASC
