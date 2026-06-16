@@ -1,5 +1,6 @@
 import { type NextFunction, type Request, type Response, Router } from 'express';
 
+import { clearComponentCache } from '../../componentMap';
 import { applySettingsOverrides, config, EDITABLE_KEYS, lastPollAt, startedAt } from '../../config';
 import { deleteSetting, getAllSettings, getSettingsLog, setSetting } from '../../db/store';
 import { requireAdmin } from '../middleware/auth';
@@ -29,10 +30,11 @@ router.get('/', requireAdmin, async (_req: Request, res: Response, next: NextFun
       'feedback.adminEmail': config.feedback.adminEmail,
       'jenkins.token': maskToken(config.jenkins.token),
       'jenkins.user': config.jenkins.user,
-      'jira.component': dbSettings['jira.component'] || 'CNV User Interface',
+      'jira.component': dbSettings['jira.component'] || '',
       'jira.email': config.jira.email,
       'jira.issueType': config.jira.issueType,
       'jira.projectKey': config.jira.projectKey,
+      'jira.projectKeys': JSON.stringify(config.jira.projectKeys),
       'jira.token': maskToken(config.jira.token),
       'jira.url': config.jira.url,
       'polarion.url': config.polarion.url,
@@ -93,6 +95,7 @@ router.put('/', requireAdmin, async (req: Request, res: Response, next: NextFunc
 
     const dbSettings = await getAllSettings();
     applySettingsOverrides(dbSettings);
+    clearComponentCache();
 
     res.json({ success: true, updated: Object.keys(updates) });
   } catch (err) {

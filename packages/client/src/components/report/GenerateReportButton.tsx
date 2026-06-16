@@ -16,6 +16,7 @@ import {
 import { PlayIcon } from '@patternfly/react-icons';
 
 import { useComponentFilter } from '../../context/ComponentFilterContext';
+import { useProjectFilter } from '../../context/ProjectFilterContext';
 import { useReportPollStatus } from '../../hooks/useReportPollStatus';
 
 const toDateStr = (date: Date): string => date.toISOString().split('T')[0];
@@ -26,6 +27,7 @@ type GenerateReportButtonProps = {
 
 export const GenerateReportButton = ({ pollStatusOverride }: GenerateReportButtonProps) => {
   const { selectedComponents } = useComponentFilter();
+  const { selectedProjects } = useProjectFilter();
   const ownPollStatus = useReportPollStatus({ silent: true });
   const pollStatus = pollStatusOverride ?? ownPollStatus;
   const isRunning = pollStatus.status.status === 'running' || pollStatus.isStarting;
@@ -40,6 +42,7 @@ export const GenerateReportButton = ({ pollStatusOverride }: GenerateReportButto
 
   const rangeError = useMemo(() => validateDateRange(since, until), [since, until]);
   const components = useMemo(() => [...selectedComponents], [selectedComponents]);
+  const projects = useMemo(() => [...selectedProjects], [selectedProjects]);
 
   const [popoverOpen, setPopoverOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -50,11 +53,12 @@ export const GenerateReportButton = ({ pollStatusOverride }: GenerateReportButto
     pollStatus
       .trigger({
         components: components.length > 0 ? components : undefined,
+        projects: projects.length > 0 ? projects : undefined,
         since,
         until,
       })
       .catch(Boolean);
-  }, [components, pollStatus, rangeError, since, until]);
+  }, [components, pollStatus, projects, rangeError, since, until]);
 
   const bodyContent = (
     <Stack hasGutter>

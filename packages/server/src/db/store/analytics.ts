@@ -1,18 +1,18 @@
 import { AppDataSource } from '../data-source';
 
+import { buildComponentProjectFilters } from './filterBuilder';
+
 export const getFailureHeatmap = async (
   days: number,
   limit: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<
   { unique_id: string; name: string; fail_count: number; date: string; status: string }[]
 > => {
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
-  const compFilter = component ? ` AND l.component = $3` : '';
-  const params: unknown[] = [sinceMs, limit];
-  if (component) {
-    params.push(component);
-  }
+  const filters = buildComponentProjectFilters(3, { component, jiraProject }, 'l');
+  const params: unknown[] = [sinceMs, limit, ...filters.params];
   const rows: {
     unique_id: string;
     name: string;
@@ -25,7 +25,7 @@ export const getFailureHeatmap = async (
       SELECT ti.unique_id, ti.name, COUNT(*)::int as fail_count
       FROM test_items ti
       JOIN launches l ON ti.launch_rp_id = l.rp_id
-      WHERE ti.status = 'FAILED' AND l.start_time >= $1 AND ti.unique_id IS NOT NULL${compFilter}
+      WHERE ti.status = 'FAILED' AND l.start_time >= $1 AND ti.unique_id IS NOT NULL${filters.clause}
       GROUP BY ti.unique_id, ti.name
       ORDER BY fail_count DESC
       LIMIT $2
@@ -33,7 +33,7 @@ export const getFailureHeatmap = async (
     date_range AS (
       SELECT DISTINCT TO_CHAR(TO_TIMESTAMP(l.start_time / 1000), 'YYYY-MM-DD') as date
       FROM launches l
-      WHERE l.start_time >= $1${compFilter}
+      WHERE l.start_time >= $1${filters.clause}
     )
     SELECT
       tf.unique_id, tf.name, tf.fail_count, dr.date,
@@ -56,6 +56,7 @@ export const getTopFailingTests = async (
   days: number,
   limit: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<
   {
     name: string;
@@ -68,11 +69,8 @@ export const getTopFailingTests = async (
 > => {
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
   const midMs = Date.now() - (days / 2) * 24 * 60 * 60 * 1000;
-  const compFilter = component ? ' AND l.component = $4' : '';
-  const params: unknown[] = [sinceMs, limit, midMs];
-  if (component) {
-    params.push(component);
-  }
+  const filters = buildComponentProjectFilters(4, { component, jiraProject }, 'l');
+  const params: unknown[] = [sinceMs, limit, midMs, ...filters.params];
   const rows: Record<string, unknown>[] = await AppDataSource.query(
     `
     WITH test_failures AS (
@@ -86,7 +84,7 @@ export const getTopFailingTests = async (
         COUNT(*) FILTER (WHERE l.start_time >= $3)::int as second_half_runs
       FROM test_items ti
       JOIN launches l ON ti.launch_rp_id = l.rp_id
-      WHERE l.start_time >= $1 AND ti.unique_id IS NOT NULL${compFilter}
+      WHERE l.start_time >= $1 AND ti.unique_id IS NOT NULL${filters.clause}
       GROUP BY ti.unique_id, ti.name
       HAVING COUNT(*) FILTER (WHERE ti.status = 'FAILED') > 0
       ORDER BY fail_count DESC
@@ -132,13 +130,11 @@ export const getTopFailingTests = async (
 export const getAIPredictionAccuracy = async (
   days: number,
   component?: string,
+  jiraProject?: string,
 ): Promise<{ prediction: string; actual: string; count: number }[]> => {
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
-  const compFilter = component ? ' AND l.component = $2' : '';
-  const params: unknown[] = [sinceMs];
-  if (component) {
-    params.push(component);
-  }
+  const filters = buildComponentProjectFilters(2, { component, jiraProject }, 'l');
+  const params: unknown[] = [sinceMs, ...filters.params];
   const rows: { prediction: string; actual: string; count: number }[] = await AppDataSource.query(
     `
     SELECT
@@ -156,7 +152,7 @@ export const getAIPredictionAccuracy = async (
     WHERE ti.ai_prediction IS NOT NULL
       AND ti.defect_type IS NOT NULL
       AND ti.defect_type NOT LIKE 'ti_%' AND ti.defect_type != 'ti001'
-      AND l.start_time >= $1${compFilter}
+      AND l.start_time >= $1${filters.clause}
     GROUP BY prediction, actual
     ORDER BY count DESC
   `,

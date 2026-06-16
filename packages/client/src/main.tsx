@@ -11,6 +11,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ComponentFilterProvider } from './context/ComponentFilterContext';
 import { DateProvider } from './context/DateContext';
 import { PreferencesProvider, usePreferences } from './context/PreferencesContext';
+import { ProjectFilterProvider } from './context/ProjectFilterContext';
 import { ToastProvider } from './context/ToastContext';
 import { useWebSocket } from './hooks/useWebSocket';
 import { initConsoleBuffer } from './utils/consoleBuffer';
@@ -64,11 +65,13 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <PreferencesProvider>
-            <ComponentFilterProvider>
-              <ToastProvider>
-                <AppWithProviders />
-              </ToastProvider>
-            </ComponentFilterProvider>
+            <ProjectFilterProvider>
+              <ComponentFilterProvider>
+                <ToastProvider>
+                  <AppWithProviders />
+                </ToastProvider>
+              </ComponentFilterProvider>
+            </ProjectFilterProvider>
           </PreferencesProvider>
         </AuthProvider>
       </QueryClientProvider>

@@ -24,6 +24,7 @@ export const getQuarantines = async (
   filters: {
     status?: string;
     component?: string;
+    jiraProject?: string;
     source?: string;
     limit?: number;
     offset?: number;
@@ -35,6 +36,9 @@ export const getQuarantines = async (
   }
   if (filters.component) {
     where.component = filters.component;
+  }
+  if (filters.jiraProject) {
+    where.jira_project = filters.jiraProject;
   }
   if (filters.source) {
     where.source = filters.source;

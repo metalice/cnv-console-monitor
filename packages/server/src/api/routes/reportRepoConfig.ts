@@ -42,6 +42,7 @@ reportRepoConfigRouter.post('/', validateBody(CreateReportRepoSchema), async (re
       component: body.component,
       enabled: body.enabled,
       name: body.name,
+      project: body.project,
       provider,
       url: body.url,
     });
@@ -60,6 +61,7 @@ reportRepoConfigRouter.put('/:id', validateBody(UpdateReportRepoSchema), async (
       component: string;
       enabled: boolean;
       name: string;
+      project: string;
       provider: string;
       url: string;
     }> = { ...body };

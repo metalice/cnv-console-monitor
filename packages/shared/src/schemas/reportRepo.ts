@@ -9,6 +9,7 @@ export const ReportRepoSchema = z.object({
   enabled: z.boolean().default(true),
   id: z.string(),
   name: z.string(),
+  project: z.string().optional(),
   provider: ReportRepoProviderEnum,
   updatedAt: z.string().nullish(),
   url: z.string(),
@@ -20,6 +21,7 @@ export const CreateReportRepoSchema = z.object({
   component: z.string().min(1),
   enabled: z.boolean().optional(),
   name: z.string().min(1),
+  project: z.string().optional(),
   url: z.string().min(1),
 });
 

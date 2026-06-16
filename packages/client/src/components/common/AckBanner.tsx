@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { deleteAcknowledgment, fetchAckStatus } from '../../api/acknowledgment';
 import { useDate } from '../../context/DateContext';
+import { useProjectFilter } from '../../context/ProjectFilterContext';
 
 type AckBannerProps = {
   onAcknowledge: () => void;
@@ -17,11 +18,12 @@ const todayStr = (): string => new Date().toISOString().split('T')[0];
 export const AckBanner: React.FC<AckBannerProps> = ({ component, onAcknowledge }) => {
   const queryClient = useQueryClient();
   const { dateTo } = useDate();
+  const { selectedProject } = useProjectFilter();
   const isToday = dateTo === todayStr();
 
   const { data } = useQuery({
-    queryFn: () => fetchAckStatus(dateTo, component),
-    queryKey: ['acknowledgment', dateTo, component],
+    queryFn: () => fetchAckStatus(dateTo, component, selectedProject),
+    queryKey: ['acknowledgment', dateTo, component, selectedProject],
     refetchInterval: isToday ? 60000 : false,
   });
 

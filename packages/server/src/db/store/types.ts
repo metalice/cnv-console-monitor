@@ -18,6 +18,7 @@ export type LaunchRecord = {
   duration?: number;
   artifacts_url?: string;
   component?: string;
+  jira_project?: string;
   jenkins_team?: string;
   jenkins_metadata?: Record<string, unknown>;
   jenkins_status?: string;
@@ -46,6 +47,7 @@ export type AcknowledgmentRecord = {
   reviewer: string;
   notes?: string;
   component?: string;
+  jira_project?: string;
   acknowledged_at?: string;
 };
 
@@ -56,6 +58,7 @@ export type TriageLogRecord = {
   new_value?: string;
   performed_by?: string;
   component?: string;
+  jira_project?: string;
 };
 
 export type SubscriptionRecord = {
@@ -63,6 +66,7 @@ export type SubscriptionRecord = {
   name: string;
   type: 'test' | 'team_report';
   components: string[];
+  projects: string[];
   slackWebhook: string | null;
   jiraWebhook: string | null;
   emailRecipients: string[];
@@ -113,6 +117,7 @@ export type ActivityLogEntry = {
   performed_at: string;
   test_name: string | null;
   component: string | null;
+  jira_project: string | null;
   notes: string | null;
   pinned: boolean | null;
   pin_note: string | null;
@@ -120,6 +125,7 @@ export type ActivityLogEntry = {
 
 export type ActivityFilters = {
   component?: string;
+  jiraProject?: string;
   action?: string;
   user?: string;
   since?: string;

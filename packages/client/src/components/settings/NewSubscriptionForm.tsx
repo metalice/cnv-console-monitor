@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { type SubscriptionType } from '@cnv-monitor/shared';
+import { type EnrichedComponent, type SubscriptionType } from '@cnv-monitor/shared';
 
 import {
   Alert,
@@ -24,6 +24,7 @@ export type NewRowState = {
   name: string;
   type: SubscriptionType;
   components: string[];
+  projects: string[];
   slackWebhook: string;
   jiraWebhook: string;
   emailRecipients: string;
@@ -43,6 +44,8 @@ type NewSubscriptionFormProps = {
   setNewRowTested: (v: boolean) => void;
   newRowTested: boolean;
   availableComponents: string[];
+  availableProjects: string[];
+  enrichedComponents: EnrichedComponent[];
   testingSubId: number | string | null;
   subTestMessages: Record<number | string, AlertMessage[]>;
   userEmail: string;
@@ -54,6 +57,8 @@ type NewSubscriptionFormProps = {
 
 export const NewSubscriptionForm = ({
   availableComponents,
+  availableProjects,
+  enrichedComponents,
   isCreatePending,
   newRow,
   newRowTested,
@@ -108,6 +113,8 @@ export const NewSubscriptionForm = ({
 
         <NewSubscriptionFields
           availableComponents={availableComponents}
+          availableProjects={availableProjects}
+          enrichedComponents={enrichedComponents}
           newRow={newRow}
           onFieldChange={updateField}
         />

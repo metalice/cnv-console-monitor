@@ -1,3 +1,5 @@
+import { type PublicConfig } from '@cnv-monitor/shared';
+
 import { Button, Flex, FlexItem, Label, Tooltip } from '@patternfly/react-core';
 import {
   CopyIcon,
@@ -6,8 +8,10 @@ import {
   PencilAltIcon,
   TimesIcon,
 } from '@patternfly/react-icons';
+import { useQuery } from '@tanstack/react-query';
 
 import type { ChangelogResult } from '../../api/ai';
+import { apiFetch } from '../../api/client';
 
 import { buildSlackText, openPrintView } from './changelogExport';
 import { EditModeAlert } from './EditModeAlert';
@@ -35,7 +39,14 @@ export const ChangelogResultActions = ({
   result,
   savingEdits,
 }: ChangelogResultActionsProps) => {
-  const jiraUrl = `https://issues.redhat.com/issues/?jql=project%3DCNV%20AND%20fixVersion%3D%22${encodeURIComponent(result.meta.targetVersion)}%22`;
+  const { data: publicConfig } = useQuery({
+    queryFn: () => apiFetch<PublicConfig>('/config'),
+    queryKey: ['config'],
+    staleTime: 5 * 60 * 1000,
+  });
+  const jiraBase = publicConfig?.jiraUrl || 'https://issues.redhat.com';
+  const projectKey = publicConfig?.jiraProjectKey || 'CNV';
+  const jiraUrl = `${jiraBase}/issues/?jql=project%3D${encodeURIComponent(projectKey)}%20AND%20fixVersion%3D%22${encodeURIComponent(result.meta.targetVersion)}%22`;
   const copyLink = () => {
     const url = new URL(window.location.href);
     url.searchParams.set('clTarget', result.meta.targetVersion);

@@ -32,6 +32,7 @@ type AggregatorOptions = {
   component?: string;
   date?: Date;
   generatedBy?: string;
+  jiraProject?: string;
   since?: string;
   until?: string;
 };
@@ -208,7 +209,7 @@ const computeAggregateStats = (
 };
 
 export const generateReport = async (options: AggregatorOptions = {}): Promise<void> => {
-  const { component, date = new Date(), generatedBy } = options;
+  const { component, date = new Date(), generatedBy, jiraProject } = options;
   let since: string;
   let until: string;
   let weekId: string;
@@ -226,7 +227,7 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
   const warnings: string[] = [];
 
   setCurrentPollComponent(component);
-  log.info({ component, since, until, weekId }, 'Starting team report generation');
+  log.info({ component, jiraProject, since, until, weekId }, 'Starting team report generation');
 
   const ai = getAIService();
 
@@ -249,7 +250,7 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
   const gitlabData = await fetchGitLabData(gitlabRepos, since, until, warnings);
 
   stepReportPoll('jira', 'Fetching Jira tickets');
-  const jiraIssues = await fetchJiraData(since.split('T')[0], component, warnings);
+  const jiraIssues = await fetchJiraData(since.split('T')[0], component, jiraProject, warnings);
 
   stepReportPoll('sheets', 'Fetching spreadsheet data');
   if (await isSheetsConfigured()) {
@@ -309,6 +310,7 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
     aggregateStats,
     component: component ?? '',
     generatedBy,
+    jiraProject: jiraProject ?? '',
     managerHighlights,
     taskSummary,
     warnings,

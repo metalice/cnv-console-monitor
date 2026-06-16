@@ -64,6 +64,8 @@ export const NotificationSubscriptions = () => {
           <div className="app-mb-md">
             <NewSubscriptionForm
               availableComponents={subs.availableComponents}
+              availableProjects={subs.availableProjects}
+              enrichedComponents={subs.enrichedComponents}
               isCreatePending={subs.createSub.isPending}
               newRow={subs.newRow}
               newRowTested={subs.newRowTested}
@@ -88,6 +90,7 @@ export const NotificationSubscriptions = () => {
                   enabled: true,
                   jiraWebhook: row.jiraWebhook,
                   name: row.name,
+                  projects: row.projects,
                   reminderEnabled: row.reminderEnabled,
                   reminderTime: row.reminderTime,
                   schedule: row.schedule,
@@ -122,7 +125,9 @@ export const NotificationSubscriptions = () => {
               <GalleryItem key={sub.id}>
                 <SubscriptionCard
                   availableComponents={subs.availableComponents}
+                  availableProjects={subs.availableProjects}
                   canEdit={isAdmin || sub.createdBy === user.email}
+                  enrichedComponents={subs.enrichedComponents}
                   sub={sub}
                   subTestMessages={subs.subTestMessages}
                   testingSubId={subs.testingSubId}

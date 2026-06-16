@@ -46,12 +46,14 @@ type CreateQuarantineModalProps = {
   testFilePath?: string;
   repoId?: string;
   component?: string;
+  project?: string;
 };
 
 export const CreateQuarantineModal: React.FC<CreateQuarantineModalProps> = ({
   component,
   isOpen,
   onClose,
+  project,
   repoId,
   testFilePath,
   testName,
@@ -72,6 +74,7 @@ export const CreateQuarantineModal: React.FC<CreateQuarantineModalProps> = ({
         component,
         createJira,
         createSkipPr,
+        project,
         reason,
         repoId,
         slaDays,

@@ -11,6 +11,7 @@ const entityToRepoConfig = (entity: RepoConfigEntity): ReportRepo => ({
   enabled: entity.enabled,
   id: entity.id,
   name: entity.name,
+  project: entity.jira_project || undefined,
   provider: entity.provider as 'github' | 'gitlab',
   updatedAt: entity.updated_at.toISOString(),
   url: entity.url,
@@ -29,10 +30,17 @@ export const getEnabledReportRepos = async (): Promise<ReportRepo[]> => {
   return entities.map(entityToRepoConfig);
 };
 
-export const getReportReposByComponent = async (component: string): Promise<ReportRepo[]> => {
+export const getReportReposByComponent = async (
+  component: string,
+  jiraProject?: string,
+): Promise<ReportRepo[]> => {
+  const where: Record<string, unknown> = { component, enabled: true };
+  if (jiraProject) {
+    where.jira_project = jiraProject;
+  }
   const entities = await repo().find({
     order: { name: 'ASC' },
-    where: { component, enabled: true },
+    where,
   });
   return entities.map(entityToRepoConfig);
 };
@@ -41,12 +49,14 @@ export const createReportRepo = async (data: {
   component: string;
   enabled?: boolean;
   name: string;
+  project?: string;
   provider: string;
   url: string;
 }): Promise<ReportRepo> => {
   const entity = repo().create({
     component: data.component,
     enabled: data.enabled ?? true,
+    jira_project: data.project ?? '',
     name: data.name,
     provider: data.provider,
     url: data.url,
@@ -61,6 +71,7 @@ export const updateReportRepo = async (
     component: string;
     enabled: boolean;
     name: string;
+    project: string;
     provider: string;
     url: string;
   }>,
@@ -70,6 +81,7 @@ export const updateReportRepo = async (
 
   if (data.name !== undefined) entity.name = data.name;
   if (data.component !== undefined) entity.component = data.component;
+  if (data.project !== undefined) entity.jira_project = data.project;
   if (data.provider !== undefined) entity.provider = data.provider;
   if (data.url !== undefined) entity.url = data.url;
   if (data.enabled !== undefined) entity.enabled = data.enabled;

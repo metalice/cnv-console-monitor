@@ -44,14 +44,15 @@ const getTextColor = (): string => {
 
 type QuarantineVelocityChartProps = {
   component?: string;
+  project?: string;
 };
 
-export const QuarantineVelocityChart = ({ component }: QuarantineVelocityChartProps) => {
+export const QuarantineVelocityChart = ({ component, project }: QuarantineVelocityChartProps) => {
   const [range, setRange] = useState<RangeKey>('30');
 
   const { data, isError, isLoading } = useQuery<QuarantineVelocityPoint[]>({
-    queryFn: () => fetchQuarantineVelocity(parseInt(range, 10), component),
-    queryKey: ['quarantineVelocity', range, component],
+    queryFn: () => fetchQuarantineVelocity(parseInt(range, 10), component, project),
+    queryKey: ['quarantineVelocity', range, component, project],
     staleTime: ONE_MINUTE_MS,
   });
 

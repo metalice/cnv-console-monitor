@@ -50,6 +50,7 @@ export type TestNote = z.infer<typeof TestNoteSchema>;
 export const AcknowledgeRequestSchema = z.object({
   component: z.string().optional(),
   notes: z.string().optional(),
+  project: z.string().optional(),
   reviewer: z.string().min(1),
   testNotes: z.array(TestNoteSchema).optional(),
 });

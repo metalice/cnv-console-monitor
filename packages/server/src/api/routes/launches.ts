@@ -3,8 +3,10 @@ import https from 'https';
 import axios from 'axios';
 import { type NextFunction, type Request, type Response, Router } from 'express';
 
+import { type EnrichedComponent, JIRA_PROJECT_KEY_PATTERN } from '@cnv-monitor/shared';
+
 import { buildDailyReport, groupLaunches } from '../../analyzer';
-import { fetchJiraComponents } from '../../componentMap';
+import { fetchJiraComponentsForProjects } from '../../componentMap';
 import {
   getDistinctComponents,
   getLaunchByRpId,
@@ -12,13 +14,11 @@ import {
   getLaunchesByRpIds,
   getLaunchesSince,
 } from '../../db/store';
-import { logger } from '../../logger';
 import { clampInt } from '../middleware/validate';
 
 import trendsRouter from './launches-trends';
 
 const router = Router();
-const log = logger.child({ module: 'launches-route' });
 const jenkinsAgent = new https.Agent({ rejectUnauthorized: false });
 
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
@@ -141,24 +141,54 @@ router.get('/by-ids', async (req: Request, res: Response, next: NextFunction) =>
   }
 });
 
-router.get('/components', async (_req: Request, res: Response, next: NextFunction) => {
+router.get('/components', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const projectsParam = (req.query.projects as string) || '';
+    const requestedProjects = projectsParam
+      .split(',')
+      .map(key => key.trim())
+      .filter(key => JIRA_PROJECT_KEY_PATTERN.test(key));
+
     const [dbComponents, jiraComponents] = await Promise.all([
       getDistinctComponents(),
-      fetchJiraComponents().catch(err => {
-        log.warn({ err }, 'Failed to fetch Jira components for toolbar, using DB-only list');
-        return [] as string[];
-      }),
+      fetchJiraComponentsForProjects(requestedProjects.length > 0 ? requestedProjects : undefined),
     ]);
 
-    const merged = new Set<string>(dbComponents);
+    const enrichedMap = new Map<string, Set<string>>();
+
     for (const jiraComp of jiraComponents) {
-      if (!dbComponents.some(dbComp => dbComp.toLowerCase() === jiraComp.toLowerCase())) {
-        merged.add(jiraComp);
+      const existing = [...enrichedMap.keys()].find(
+        key => key.toLowerCase() === jiraComp.name.toLowerCase(),
+      );
+      if (existing) {
+        const projectSet = enrichedMap.get(existing);
+        if (projectSet) {
+          for (const proj of jiraComp.projects) {
+            projectSet.add(proj);
+          }
+        }
+      } else {
+        enrichedMap.set(jiraComp.name, new Set(jiraComp.projects));
       }
     }
 
-    res.json([...merged].toSorted((left, right) => left.localeCompare(right)));
+    for (const dbComp of dbComponents) {
+      const existing = [...enrichedMap.keys()].find(
+        key => key.toLowerCase() === dbComp.toLowerCase(),
+      );
+      if (!existing) {
+        enrichedMap.set(dbComp, new Set<string>());
+      }
+    }
+
+    const result: EnrichedComponent[] = [...enrichedMap.entries()]
+      .map(([name, projectSet]) => ({
+        name,
+        projects: [...projectSet].toSorted((projA, projB) => projA.localeCompare(projB)),
+      }))
+      .toSorted((compA, compB) => compA.name.localeCompare(compB.name));
+
+    res.json(result);
   } catch (err) {
     next(err);
   }

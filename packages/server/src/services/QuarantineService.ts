@@ -21,6 +21,7 @@ type QuarantineInput = {
   component?: string;
   createJira?: boolean;
   createSkipPr?: boolean;
+  project?: string;
   reason: string;
   repoId?: string;
   slaDays?: number;
@@ -136,6 +137,7 @@ export const quarantineTest = async (input: QuarantineInput): Promise<Record<str
 
   const quarantine = await dbCreateQuarantine({
     component: input.component || null,
+    jira_project: input.project || '',
     quarantined_by: input.userEmail,
     reason: input.reason,
     repo_id: input.repoId || null,

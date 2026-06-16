@@ -1,9 +1,25 @@
 import { z } from 'zod';
 
+export const JIRA_PROJECT_KEY_PATTERN = /^[A-Z][A-Z0-9_]+$/;
+const MAX_JIRA_PROJECTS = 10;
+
+export const EnrichedComponentSchema = z.object({
+  name: z.string(),
+  projects: z.array(z.string()),
+});
+
+export type EnrichedComponent = z.infer<typeof EnrichedComponentSchema>;
+
+export const JiraProjectKeysSchema = z
+  .array(z.string().regex(JIRA_PROJECT_KEY_PATTERN))
+  .max(MAX_JIRA_PROJECTS)
+  .default([]);
+
 export const PublicConfigSchema = z.object({
   emailEnabled: z.boolean().optional(),
   jiraEnabled: z.boolean(),
   jiraProjectKey: z.string().optional(),
+  jiraProjectKeys: z.array(z.string()).optional(),
   jiraUrl: z.string().optional(),
   polarionUrl: z.string().optional(),
   reportportalProject: z.string(),

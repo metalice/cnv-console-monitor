@@ -2,17 +2,18 @@ import type { SkipAnalysis, SkipInsights, SkipSummary } from '@cnv-monitor/share
 
 import { apiFetch } from './client';
 
-export const fetchSkipAnalysis = (component?: string): Promise<SkipAnalysis[]> => {
-  const query = component ? `?component=${encodeURIComponent(component)}` : '';
-  return apiFetch(`/quarantine/analytics/skip/analysis${query}`);
+const buildSkipQuery = (component?: string, project?: string): string => {
+  const params = new URLSearchParams();
+  if (component) params.set('component', component);
+  if (project) params.set('project', project);
+  return params.toString() ? `?${params.toString()}` : '';
 };
 
-export const fetchSkipSummary = (component?: string): Promise<SkipSummary> => {
-  const query = component ? `?component=${encodeURIComponent(component)}` : '';
-  return apiFetch(`/quarantine/analytics/skip/summary${query}`);
-};
+export const fetchSkipAnalysis = (component?: string, project?: string): Promise<SkipAnalysis[]> =>
+  apiFetch(`/quarantine/analytics/skip/analysis${buildSkipQuery(component, project)}`);
 
-export const fetchSkipInsights = (component?: string): Promise<SkipInsights> => {
-  const query = component ? `?component=${encodeURIComponent(component)}` : '';
-  return apiFetch(`/quarantine/analytics/skip/insights${query}`);
-};
+export const fetchSkipSummary = (component?: string, project?: string): Promise<SkipSummary> =>
+  apiFetch(`/quarantine/analytics/skip/summary${buildSkipQuery(component, project)}`);
+
+export const fetchSkipInsights = (component?: string, project?: string): Promise<SkipInsights> =>
+  apiFetch(`/quarantine/analytics/skip/insights${buildSkipQuery(component, project)}`);

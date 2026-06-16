@@ -2394,6 +2394,10 @@
   padding-left: var(--pf-t--global--spacer--xl);
 }
 
+.app-select-search-row {
+  padding: var(--pf-t--global--spacer--sm) var(--pf-t--global--spacer--md);
+}
+
 .app-select-all-row {
   display: flex;
   align-items: center;

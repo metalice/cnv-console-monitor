@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { fetchChecklist, fetchReleases } from '../api/releases';
 import { useComponentFilter } from '../context/ComponentFilterContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 
 type ViewMode = 'gantt' | 'calendar' | 'table';
 
@@ -53,6 +54,7 @@ export const useReleasePage = () => {
   });
 
   const { selectedComponent: checklistComponent } = useComponentFilter();
+  const { selectedProject } = useProjectFilter();
   const [checklistStatus, setChecklistStatus] = useState<'open' | 'all'>('open');
 
   const checklistVersion = useMemo(
@@ -66,8 +68,9 @@ export const useReleasePage = () => {
     isFetching: clFetching,
     isLoading: clLoading,
   } = useQuery({
-    queryFn: () => fetchChecklist(checklistComponent, checklistStatus, checklistVersion),
-    queryKey: ['checklist', checklistComponent, checklistStatus, checklistVersion],
+    queryFn: () =>
+      fetchChecklist(checklistComponent, checklistStatus, checklistVersion, selectedProject),
+    queryKey: ['checklist', checklistComponent, checklistStatus, checklistVersion, selectedProject],
     retry: 1,
     staleTime: STALE_CHECKLIST_MS,
   });

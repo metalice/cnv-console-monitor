@@ -18,18 +18,20 @@ import { fetchComponentHealth } from '../api/componentHealth';
 import { AIActionButton } from '../components/ai/AIActionButton';
 import { ComponentHealthCard } from '../components/common/ComponentHealthCard';
 import { useDate } from '../context/DateContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 
 export const ComponentHealthPage: React.FC = () => {
   const navigate = useNavigate();
   const { displayLabel, since, until } = useDate();
+  const { selectedProject } = useProjectFilter();
 
   useEffect(() => {
     document.title = 'Component Health | CNV Console Monitor';
   }, []);
 
   const { data: components, isLoading } = useQuery({
-    queryFn: () => fetchComponentHealth(since, until),
-    queryKey: ['componentHealth', since, until],
+    queryFn: () => fetchComponentHealth(since, until, selectedProject),
+    queryKey: ['componentHealth', since, until, selectedProject],
   });
 
   if (isLoading) {

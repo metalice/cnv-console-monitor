@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
-import type { Subscription } from '@cnv-monitor/shared';
+import { type EnrichedComponent, type Subscription } from '@cnv-monitor/shared';
 
 import {
   DescriptionList,
@@ -13,6 +13,7 @@ import {
 } from '@patternfly/react-core';
 
 import { ComponentMultiSelect } from '../common/ComponentMultiSelect';
+import { SearchableMultiSelect } from '../common/SearchableMultiSelect';
 
 import { ScheduleEditor } from './ScheduleEditor';
 import { SubscriptionReminderFields } from './SubscriptionReminderFields';
@@ -20,18 +21,34 @@ import { SubscriptionReminderFields } from './SubscriptionReminderFields';
 type SubscriptionEditFormProps = {
   sub: Subscription;
   availableComponents: string[];
+  availableProjects: string[];
+  enrichedComponents: EnrichedComponent[];
   onUpdate: (data: Partial<Subscription>) => void;
   onClose: () => void;
 };
 
 export const SubscriptionEditForm = ({
   availableComponents,
+  availableProjects,
+  enrichedComponents,
   onClose,
   onUpdate,
   sub,
 }: SubscriptionEditFormProps) => {
   const [draft, setDraft] = useState<Partial<Subscription>>({});
   const isTeamReport = sub.type === 'team_report';
+
+  const currentProjects = useMemo(
+    () => draft.projects ?? sub.projects,
+    [draft.projects, sub.projects],
+  );
+  const filteredComponents = useMemo(() => {
+    if (currentProjects.length === 0) return availableComponents;
+    const projectSet = new Set(currentProjects);
+    return enrichedComponents
+      .filter(comp => comp.projects.some(proj => projectSet.has(proj)))
+      .map(comp => comp.name);
+  }, [currentProjects, availableComponents, enrichedComponents]);
 
   const handleSave = () => {
     onUpdate(draft);
@@ -60,12 +77,25 @@ export const SubscriptionEditForm = ({
               />
             </DescriptionListDescription>
           </DescriptionListGroup>
+          {availableProjects.length > 0 && (
+            <DescriptionListGroup>
+              <DescriptionListTerm>Projects</DescriptionListTerm>
+              <DescriptionListDescription>
+                <SearchableMultiSelect
+                  id={`sub-proj-edit-${sub.id}`}
+                  options={availableProjects}
+                  selected={new Set<string>(currentProjects)}
+                  onChange={selected => setDraft(prev => ({ ...prev, projects: [...selected] }))}
+                />
+              </DescriptionListDescription>
+            </DescriptionListGroup>
+          )}
           <DescriptionListGroup>
             <DescriptionListTerm>Components</DescriptionListTerm>
             <DescriptionListDescription>
               <ComponentMultiSelect
                 id={`sub-comp-edit-${sub.id}`}
-                options={availableComponents}
+                options={filteredComponents}
                 selected={new Set<string>(draft.components ?? sub.components)}
                 onChange={selected => setDraft(prev => ({ ...prev, components: [...selected] }))}
               />

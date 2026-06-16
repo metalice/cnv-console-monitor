@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { Subscription } from '@cnv-monitor/shared';
+import type { EnrichedComponent, Subscription } from '@cnv-monitor/shared';
 
 import { Alert, Card, CardBody, Flex, FlexItem, Spinner } from '@patternfly/react-core';
 
@@ -13,6 +13,8 @@ import type { AlertMessage } from './types';
 type SubscriptionCardProps = {
   sub: Subscription;
   availableComponents: string[];
+  availableProjects: string[];
+  enrichedComponents: EnrichedComponent[];
   testingSubId: number | string | null;
   subTestMessages: Record<number | string, AlertMessage[]>;
   canEdit: boolean;
@@ -24,7 +26,9 @@ type SubscriptionCardProps = {
 
 export const SubscriptionCard = ({
   availableComponents,
+  availableProjects,
   canEdit,
+  enrichedComponents,
   onDelete,
   onTest,
   onToggle,
@@ -84,6 +88,8 @@ export const SubscriptionCard = ({
         {isEditing && (
           <SubscriptionEditForm
             availableComponents={availableComponents}
+            availableProjects={availableProjects}
+            enrichedComponents={enrichedComponents}
             sub={sub}
             onClose={() => setIsEditing(false)}
             onUpdate={onUpdate}

@@ -4,6 +4,7 @@ import type { DailyReport, LaunchGroup } from '@cnv-monitor/shared';
 
 import { useComponentFilter } from '../context/ComponentFilterContext';
 import { usePreferences } from '../context/PreferencesContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 
 type DashboardFilterActions = {
   setVersionFilter: (value: string) => void;
@@ -40,6 +41,7 @@ export const useDashboardFilters = (
 ): DashboardFilterState & DashboardFilterActions => {
   const { loaded: prefsLoaded, preferences, setPreference } = usePreferences();
   const { selectedComponents } = useComponentFilter();
+  const { selectedProjects } = useProjectFilter();
   const [versionFilter, setVersionFilterState] = useState('all');
   const [selectedTiers, setSelectedTiersState] = useState(new Set<string>());
   const [statusFilter, setStatusFilterState] = useState<string | null>(null);
@@ -120,11 +122,17 @@ export const useDashboardFilters = (
     if (!report) {
       return [];
     }
-    if (selectedComponents.size === 0) {
-      return report.groups;
+    let groups = report.groups;
+    if (selectedComponents.size > 0) {
+      groups = groups.filter(group => selectedComponents.has(group.component ?? ''));
     }
-    return report.groups.filter(group => selectedComponents.has(group.component ?? ''));
-  }, [report, selectedComponents]);
+    if (selectedProjects.size > 0) {
+      groups = groups.filter(group =>
+        selectedProjects.has((group as Record<string, unknown>).jiraProject as string),
+      );
+    }
+    return groups;
+  }, [report, selectedComponents, selectedProjects]);
 
   const versions = useMemo(() => {
     if (!report) {

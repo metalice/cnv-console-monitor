@@ -10,27 +10,39 @@ const buildQuery = (params: Record<string, string | undefined>): string => {
   return `?${entries.map(([key, val]) => `${key}=${encodeURIComponent(val)}`).join('&')}`;
 };
 
-export const fetchReportList = (component?: string): Promise<TeamReport[]> =>
-  apiFetch(`/report${buildQuery({ component })}`);
+export const fetchReportList = (component?: string, project?: string): Promise<TeamReport[]> =>
+  apiFetch(`/report${buildQuery({ component, project })}`);
 
-export const fetchReport = (weekId: string, component?: string): Promise<TeamReport> =>
-  apiFetch(`/report/${weekId}${buildQuery({ component })}`);
+export const fetchReport = (
+  weekId: string,
+  component?: string,
+  project?: string,
+): Promise<TeamReport> => apiFetch(`/report/${weekId}${buildQuery({ component, project })}`);
 
 export const updateReport = (
   weekId: string,
   data: UpdateReportRequest,
   component?: string,
+  project?: string,
 ): Promise<TeamReport> =>
-  apiFetch(`/report/${weekId}${buildQuery({ component })}`, {
+  apiFetch(`/report/${weekId}${buildQuery({ component, project })}`, {
     body: JSON.stringify(data),
     method: 'PUT',
   });
 
-export const finalizeReport = (weekId: string, component?: string): Promise<{ success: boolean }> =>
-  apiPost(`/report/${weekId}/finalize${buildQuery({ component })}`, {});
+export const finalizeReport = (
+  weekId: string,
+  component?: string,
+  project?: string,
+): Promise<{ success: boolean }> =>
+  apiPost(`/report/${weekId}/finalize${buildQuery({ component, project })}`, {});
 
-export const sendReport = (weekId: string, component?: string): Promise<{ success: boolean }> =>
-  apiPost(`/report/${weekId}/send${buildQuery({ component })}`, {});
+export const sendReport = (
+  weekId: string,
+  component?: string,
+  project?: string,
+): Promise<{ success: boolean }> =>
+  apiPost(`/report/${weekId}/send${buildQuery({ component, project })}`, {});
 
 export const deleteReportApi = (id: string): Promise<{ success: boolean }> =>
   apiFetch(`/report/${id}`, { method: 'DELETE' });

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { type CreateReportRepo, type ReportRepo } from '@cnv-monitor/shared';
+import { type CreateReportRepo, type PublicConfig, type ReportRepo } from '@cnv-monitor/shared';
 
 import {
   Alert,
@@ -17,8 +17,6 @@ import {
   Form,
   FormGroup,
   FormSection,
-  FormSelect,
-  FormSelectOption,
   HelperText,
   HelperTextItem,
   Label,
@@ -34,6 +32,7 @@ import { GithubIcon, GitlabIcon, PlusCircleIcon, RepositoryIcon } from '@pattern
 import { Table, Tbody, Td, Th, Thead, Tr } from '@patternfly/react-table';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { apiFetch } from '../../api/client';
 import {
   createReportRepoApi,
   deleteReportRepoApi,
@@ -41,6 +40,7 @@ import {
   updateReportRepoApi,
 } from '../../api/reportRepoConfig';
 import { useComponentFilter } from '../../context/ComponentFilterContext';
+import { SearchableSelect } from '../common/SearchableSelect';
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
@@ -48,6 +48,7 @@ type FormState = {
   component: string;
   enabled: boolean;
   name: string;
+  project: string;
   url: string;
 };
 
@@ -55,11 +56,13 @@ const EMPTY_FORM: FormState = {
   component: '',
   enabled: true,
   name: '',
+  project: '',
   url: '',
 };
 
 const RepoFormModal = ({
   availableComponents,
+  enrichedComponents,
   error,
   initial,
   isOpen,
@@ -69,6 +72,7 @@ const RepoFormModal = ({
   onSave,
 }: {
   availableComponents: string[];
+  enrichedComponents: { name: string; projects: string[] }[];
   error?: string;
   initial: FormState;
   isOpen: boolean;
@@ -79,12 +83,34 @@ const RepoFormModal = ({
 }) => {
   const [form, setForm] = useState(initial);
 
+  const { data: config } = useQuery({
+    queryFn: () => apiFetch<PublicConfig>('/config'),
+    queryKey: ['config'],
+    staleTime: FIVE_MINUTES_MS,
+  });
+
+  const availableProjects = useMemo(
+    () => config?.jiraProjectKeys ?? (config?.jiraProjectKey ? [config.jiraProjectKey] : []),
+    [config],
+  );
+
+  const filteredComponents = useMemo(() => {
+    if (!form.project) return availableComponents;
+    return enrichedComponents
+      .filter(comp => comp.projects.includes(form.project))
+      .map(comp => comp.name);
+  }, [form.project, availableComponents, enrichedComponents]);
+
   useEffect(() => {
     if (isOpen) setForm(initial);
   }, [isOpen, initial]);
 
   const updateField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleProjectChange = (project: string) => {
+    setForm(prev => ({ ...prev, component: '', project }));
   };
 
   const canSubmit = form.name.trim() && form.url.trim() && form.component;
@@ -128,22 +154,33 @@ const RepoFormModal = ({
           </FormSection>
 
           <FormSection title="Scope" titleElement="h3">
+            {availableProjects.length > 0 && (
+              <FormGroup fieldId="wr-project" label="Project">
+                <SearchableSelect
+                  id="wr-project"
+                  options={[
+                    { label: 'All projects', value: '' },
+                    ...availableProjects.map(proj => ({ label: proj, value: proj })),
+                  ]}
+                  placeholder="All projects"
+                  value={form.project}
+                  onChange={val => handleProjectChange(val)}
+                />
+                <HelperText>
+                  <HelperTextItem>
+                    Optionally scope this repository to a Jira project.
+                  </HelperTextItem>
+                </HelperText>
+              </FormGroup>
+            )}
             <FormGroup isRequired fieldId="wr-component" label="Component">
-              <FormSelect
+              <SearchableSelect
                 id="wr-component"
+                options={filteredComponents.map(comp => ({ label: comp, value: comp }))}
+                placeholder="Select a component..."
                 value={form.component}
-                onChange={(_e, val) => updateField('component', val)}
-              >
-                {form.component === '' && (
-                  <FormSelectOption isDisabled label="Select a component..." value="" />
-                )}
-                {availableComponents.map(comp => (
-                  <FormSelectOption key={comp} label={comp} value={comp} />
-                ))}
-                {form.component && !availableComponents.includes(form.component) && (
-                  <FormSelectOption label={form.component} value={form.component} />
-                )}
-              </FormSelect>
+                onChange={val => updateField('component', val)}
+              />
               <HelperText>
                 <HelperTextItem>
                   When you filter the team report by component, only repos assigned to that
@@ -218,7 +255,7 @@ const DeleteConfirmModal = ({
 
 export const ReportRepoSettings = () => {
   const queryClient = useQueryClient();
-  const { availableComponents } = useComponentFilter();
+  const { availableComponents, enrichedComponents } = useComponentFilter();
 
   const { data: repos = [] } = useQuery({
     queryFn: () => fetchReportRepos(),
@@ -266,6 +303,7 @@ export const ReportRepoSettings = () => {
       component: repo.component,
       enabled: repo.enabled,
       name: repo.name,
+      project: repo.project ?? '',
       url: repo.url,
     });
     setModalMode('edit');
@@ -278,6 +316,7 @@ export const ReportRepoSettings = () => {
       component: form.component,
       enabled: form.enabled,
       name: form.name,
+      project: form.project || undefined,
       url: form.url,
     };
 
@@ -396,6 +435,7 @@ export const ReportRepoSettings = () => {
 
       <RepoFormModal
         availableComponents={availableComponents}
+        enrichedComponents={enrichedComponents}
         error={mutationError}
         initial={initialForm}
         isOpen={modalOpen}

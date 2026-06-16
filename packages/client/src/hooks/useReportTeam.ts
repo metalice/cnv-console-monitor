@@ -9,14 +9,16 @@ import {
   updateTeamMember,
 } from '../api/reportTeam';
 import { useComponentFilter } from '../context/ComponentFilterContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
 export const useTeamMembers = ({ includeInactive = true } = {}) => {
   const { selectedComponent } = useComponentFilter();
+  const { selectedProject } = useProjectFilter();
   return useQuery({
-    queryFn: () => fetchTeamMembers(selectedComponent, includeInactive),
-    queryKey: ['reportTeam', selectedComponent, includeInactive],
+    queryFn: () => fetchTeamMembers(selectedComponent, includeInactive, selectedProject),
+    queryKey: ['reportTeam', selectedComponent, selectedProject, includeInactive],
     staleTime: FIVE_MINUTES_MS,
   });
 };

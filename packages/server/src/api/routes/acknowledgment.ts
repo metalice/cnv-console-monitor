@@ -26,7 +26,8 @@ router.get('/today', async (req: Request, res: Response, next: NextFunction) => 
   try {
     const date = todayDate();
     const component = (req.query.component as string) || undefined;
-    const acks = await getAcknowledgmentsForDate(date, component);
+    const project = (req.query.project as string) || undefined;
+    const acks = await getAcknowledgmentsForDate(date, component, project);
     res.json({ acknowledged: acks.length > 0, acknowledgments: acks, date });
   } catch (err) {
     next(err);
@@ -82,7 +83,8 @@ router.get('/stats', async (req: Request, res: Response, next: NextFunction) => 
 router.get('/:date', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const component = (req.query.component as string) || undefined;
-    const acks = await getAcknowledgmentsForDate(req.params.date as string, component);
+    const project = (req.query.project as string) || undefined;
+    const acks = await getAcknowledgmentsForDate(req.params.date as string, component, project);
     res.json({ acknowledged: acks.length > 0, acknowledgments: acks, date: req.params.date });
   } catch (err) {
     next(err);
@@ -111,7 +113,14 @@ router.post(
       }
 
       const component = body.component;
-      await addAcknowledgment({ component, date, notes: combinedNotes || undefined, reviewer });
+      const jiraProject = body.project;
+      await addAcknowledgment({
+        component,
+        date,
+        jira_project: jiraProject,
+        notes: combinedNotes || undefined,
+        reviewer,
+      });
 
       try {
         const { getAllSubscriptions } = await import('../../db/store');

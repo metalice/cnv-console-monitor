@@ -2,15 +2,22 @@ import { type TeamMember, type TeamMemberCreate, type TeamMemberUpdate } from '@
 
 import { apiFetch, apiPost } from './client';
 
-const buildQuery = (component?: string): string =>
-  component ? `?component=${encodeURIComponent(component)}` : '';
+const buildQuery = (component?: string, project?: string): string => {
+  const params = new URLSearchParams();
+  if (component) params.set('component', component);
+  if (project) params.set('project', project);
+  const queryStr = params.toString();
+  return queryStr ? `?${queryStr}` : '';
+};
 
 export const fetchTeamMembers = (
   component?: string,
   includeInactive = false,
+  project?: string,
 ): Promise<TeamMember[]> => {
   const params = new URLSearchParams();
   if (component) params.set('component', component);
+  if (project) params.set('project', project);
   if (includeInactive) params.set('includeInactive', 'true');
   const queryStr = params.toString();
   return apiFetch(`/report-team${queryStr ? `?${queryStr}` : ''}`);
@@ -35,5 +42,6 @@ export const restoreDeletedMembers = (): Promise<{ restored: number }> =>
 
 export const fetchAvailableUsers = (
   component?: string,
+  project?: string,
 ): Promise<{ githubUsers: string[]; gitlabUsers: string[] }> =>
-  apiFetch(`/report-team/available-users${buildQuery(component)}`);
+  apiFetch(`/report-team/available-users${buildQuery(component, project)}`);

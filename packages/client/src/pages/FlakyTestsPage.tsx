@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchFlakyTests } from '../api/flaky';
 import { type FlakyRow, FlakyTable } from '../components/flaky/FlakyTable';
 import { useComponentFilter } from '../context/ComponentFilterContext';
+import { useProjectFilter } from '../context/ProjectFilterContext';
 import { exportCsv } from '../utils/csvExport';
 
 export const FlakyTestsPage: React.FC = () => {
@@ -15,10 +16,11 @@ export const FlakyTestsPage: React.FC = () => {
   }, []);
 
   const { selectedComponent } = useComponentFilter();
+  const { selectedProject } = useProjectFilter();
 
   const { data: tests, isLoading } = useQuery({
-    queryFn: () => fetchFlakyTests(14, 30, selectedComponent),
-    queryKey: ['flakyTests', selectedComponent],
+    queryFn: () => fetchFlakyTests(14, 30, selectedComponent, selectedProject),
+    queryKey: ['flakyTests', selectedComponent, selectedProject],
   });
 
   const rows: FlakyRow[] = useMemo(

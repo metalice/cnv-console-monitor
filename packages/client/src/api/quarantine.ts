@@ -18,6 +18,7 @@ export const fetchQuarantines = (params?: {
   source?: string;
   limit?: number;
   offset?: number;
+  project?: string;
 }): Promise<{ items: QuarantineRecord[]; total: number }> => {
   const searchParams = new URLSearchParams();
   if (params?.status) {
@@ -35,6 +36,9 @@ export const fetchQuarantines = (params?: {
   if (params?.offset) {
     searchParams.set('offset', String(params.offset));
   }
+  if (params?.project) {
+    searchParams.set('project', params.project);
+  }
   const query = searchParams.toString();
   return apiFetch(`/quarantine${query ? `?${query}` : ''}`);
 };
@@ -42,24 +46,45 @@ export const fetchQuarantines = (params?: {
 export const createQuarantineApi = (data: CreateQuarantine): Promise<Record<string, unknown>> =>
   apiFetch('/quarantine', { body: JSON.stringify(data), method: 'POST' });
 
-export const fetchQuarantineStats = (): Promise<QuarantineStats> => apiFetch('/quarantine/stats');
+export const fetchQuarantineStats = (project?: string): Promise<QuarantineStats> => {
+  const query = project ? `?project=${encodeURIComponent(project)}` : '';
+  return apiFetch(`/quarantine/stats${query}`);
+};
 
-export const fetchQuarantinesByComponent = (): Promise<ComponentQuarantine[]> =>
-  apiFetch('/quarantine/analytics/by-component');
+export const fetchQuarantinesByComponent = (project?: string): Promise<ComponentQuarantine[]> => {
+  const query = project ? `?project=${encodeURIComponent(project)}` : '';
+  return apiFetch(`/quarantine/analytics/by-component${query}`);
+};
 
 export const fetchQuarantineVelocity = (
   days = 30,
   component?: string,
+  project?: string,
 ): Promise<QuarantineVelocityPoint[]> => {
   const compParam = component ? `&component=${encodeURIComponent(component)}` : '';
-  return apiFetch(`/quarantine/analytics/velocity?days=${days}${compParam}`);
+  const projParam = project ? `&project=${encodeURIComponent(project)}` : '';
+  return apiFetch(`/quarantine/analytics/velocity?days=${days}${compParam}${projParam}`);
 };
 
-export const fetchSlaCompliance = (): Promise<SlaCompliance> =>
-  apiFetch('/quarantine/analytics/sla-compliance');
+export const fetchSlaCompliance = (
+  component?: string,
+  project?: string,
+): Promise<SlaCompliance> => {
+  const params = new URLSearchParams();
+  if (component) params.set('component', component);
+  if (project) params.set('project', project);
+  const query = params.toString() ? `?${params.toString()}` : '';
+  return apiFetch(`/quarantine/analytics/sla-compliance${query}`);
+};
 
-export const fetchPassRateImpact = (component?: string): Promise<PassRateImpact> => {
-  const query = component ? `?component=${encodeURIComponent(component)}` : '';
+export const fetchPassRateImpact = (
+  component?: string,
+  project?: string,
+): Promise<PassRateImpact> => {
+  const params = new URLSearchParams();
+  if (component) params.set('component', component);
+  if (project) params.set('project', project);
+  const query = params.toString() ? `?${params.toString()}` : '';
   return apiFetch(`/quarantine/analytics/pass-rate-impact${query}`);
 };
 

@@ -4,6 +4,7 @@ import { ComponentMapping } from '../entities/ComponentMapping';
 export type ComponentMappingRecord = {
   pattern: string;
   component: string;
+  jira_project: string;
   type: string;
   createdAt: string;
 };
@@ -14,6 +15,7 @@ const toRecord = (row: ComponentMapping): ComponentMappingRecord => ({
   component: row.component,
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive: DB data
   createdAt: row.created_at?.toISOString() ?? new Date().toISOString(),
+  jira_project: row.jira_project,
   pattern: row.pattern,
   type: row.type,
 });
@@ -27,8 +29,12 @@ export const upsertComponentMapping = async (
   pattern: string,
   component: string,
   type: string,
+  jiraProject = '',
 ): Promise<void> => {
-  await mappings().upsert({ component, pattern, type }, { conflictPaths: ['pattern'] });
+  await mappings().upsert(
+    { component, jira_project: jiraProject, pattern, type },
+    { conflictPaths: ['pattern'] },
+  );
 };
 
 export const deleteComponentMapping = async (pattern: string): Promise<void> => {

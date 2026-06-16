@@ -4,6 +4,7 @@ import { apiFetch, apiPost } from './client';
 
 export type ActivityFilters = {
   component?: string;
+  project?: string;
   action?: string;
   user?: string;
   since?: string;
@@ -24,6 +25,9 @@ export const fetchActivity = (
   const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   if (filters.component) {
     params.set('component', filters.component);
+  }
+  if (filters.project) {
+    params.set('project', filters.project);
   }
   if (filters.action) {
     params.set('action', filters.action);
@@ -59,6 +63,9 @@ export const fetchActivitySummary = (filters: ActivityFilters = {}): Promise<Act
   const params = new URLSearchParams();
   if (filters.component) {
     params.set('component', filters.component);
+  }
+  if (filters.project) {
+    params.set('project', filters.project);
   }
   if (filters.since) {
     params.set('since', filters.since);
