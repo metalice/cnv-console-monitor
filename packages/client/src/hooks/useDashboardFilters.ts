@@ -40,7 +40,7 @@ export const useDashboardFilters = (
   report: DailyReport | undefined,
 ): DashboardFilterState & DashboardFilterActions => {
   const { loaded: prefsLoaded, preferences, setPreference } = usePreferences();
-  const { selectedComponents } = useComponentFilter();
+  const { availableComponents: projectScopedComponents, selectedComponents } = useComponentFilter();
   const { selectedProjects } = useProjectFilter();
   const [versionFilter, setVersionFilterState] = useState('all');
   const [selectedTiers, setSelectedTiersState] = useState(new Set<string>());
@@ -116,23 +116,35 @@ export const useDashboardFilters = (
     syncUrl();
   };
 
-  const availableComponents = useMemo(() => report?.components ?? [], [report]);
+  // Project scopes the component list; component selection narrows further.
+  // Prefer project-scoped names when a project is selected, otherwise report components.
+  const availableComponents = useMemo(() => {
+    if (selectedProjects.size > 0) {
+      return projectScopedComponents;
+    }
+    return report?.components ?? projectScopedComponents;
+  }, [projectScopedComponents, report?.components, selectedProjects.size]);
 
   const componentFilteredGroups = useMemo(() => {
     if (!report) {
       return [];
     }
-    let groups = report.groups;
+    const groups = report.groups;
+
+    // Explicit component selection always wins.
     if (selectedComponents.size > 0) {
-      groups = groups.filter(group => selectedComponents.has(group.component ?? ''));
+      return groups.filter(group => selectedComponents.has(group.component ?? ''));
     }
-    if (selectedProjects.size > 0) {
-      groups = groups.filter(group =>
-        selectedProjects.has((group as Record<string, unknown>).jiraProject as string),
-      );
+
+    // Project only: keep launches whose component belongs to the selected project(s).
+    // ComponentFilterContext already resolves that list via /launches/components?projects=...
+    if (selectedProjects.size > 0 && projectScopedComponents.length > 0) {
+      const allowedComponents = new Set(projectScopedComponents);
+      return groups.filter(group => allowedComponents.has(group.component ?? ''));
     }
+
     return groups;
-  }, [report, selectedComponents, selectedProjects]);
+  }, [report, selectedComponents, selectedProjects, projectScopedComponents]);
 
   const versions = useMemo(() => {
     if (!report) {
@@ -173,7 +185,10 @@ export const useDashboardFilters = (
   }, [componentFilteredGroups, selectedTiers, versionFilter, statusFilter]);
 
   const isFiltered =
-    selectedComponents.size > 0 || selectedTiers.size > 0 || versionFilter !== 'all';
+    selectedProjects.size > 0 ||
+    selectedComponents.size > 0 ||
+    selectedTiers.size > 0 ||
+    versionFilter !== 'all';
 
   const scopedStats = useMemo(() => {
     const newFailuresCount =

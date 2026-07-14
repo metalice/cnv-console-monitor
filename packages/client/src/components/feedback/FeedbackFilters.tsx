@@ -1,45 +1,53 @@
-import { Button, Toolbar, ToolbarContent, ToolbarGroup, ToolbarItem } from '@patternfly/react-core';
-import { DownloadIcon } from '@patternfly/react-icons';
+import {
+  Button,
+  FormGroup,
+  TextInput,
+  Toolbar,
+  ToolbarContent,
+  ToolbarGroup,
+  ToolbarItem,
+} from '@patternfly/react-core';
+import { DownloadIcon, SearchIcon, TimesIcon } from '@patternfly/react-icons';
 
 import { exportFeedbackCsv } from '../../api/feedback';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
+import {
+  FEEDBACK_CATEGORY_LABELS,
+  FEEDBACK_PRIORITY_LABELS,
+  FEEDBACK_STATUS_LABELS,
+} from './feedbackLabels';
 import { FeedbackSelect } from './FeedbackSelect';
 
 type FeedbackFiltersProps = {
   category: string;
+  hasActiveFilters: boolean;
   onCategoryChange: (val: string) => void;
+  onClearFilters: () => void;
   onPriorityChange: (val: string) => void;
+  onSearchChange: (val: string) => void;
   onSortChange: (val: string) => void;
   onStatusChange: (val: string) => void;
   priority: string;
+  search: string;
   sort: string;
   status: string;
 };
 
 const CATEGORY_OPTIONS = [
   { label: 'All Categories', value: '' },
-  { label: 'Bug Report', value: 'bug' },
-  { label: 'Feature Request', value: 'feature' },
-  { label: 'Improvement', value: 'improvement' },
-  { label: 'General', value: 'general' },
+  ...Object.entries(FEEDBACK_CATEGORY_LABELS).map(([value, label]) => ({ label, value })),
 ];
 
 const STATUS_OPTIONS = [
   { label: 'All Statuses', value: '' },
-  { label: 'New', value: 'new' },
-  { label: 'Acknowledged', value: 'acknowledged' },
-  { label: 'Resolved', value: 'resolved' },
-  { label: 'Closed', value: 'closed' },
+  ...Object.entries(FEEDBACK_STATUS_LABELS).map(([value, label]) => ({ label, value })),
 ];
 
 const PRIORITY_OPTIONS = [
   { label: 'All Priorities', value: '' },
-  { label: 'Critical', value: 'critical' },
-  { label: 'High', value: 'high' },
-  { label: 'Medium', value: 'medium' },
-  { label: 'Low', value: 'low' },
+  ...Object.entries(FEEDBACK_PRIORITY_LABELS).map(([value, label]) => ({ label, value })),
 ];
 
 const SORT_OPTIONS = [
@@ -49,11 +57,15 @@ const SORT_OPTIONS = [
 
 export const FeedbackFilters = ({
   category,
+  hasActiveFilters,
   onCategoryChange,
+  onClearFilters,
   onPriorityChange,
+  onSearchChange,
   onSortChange,
   onStatusChange,
   priority,
+  search,
   sort,
   status,
 }: FeedbackFiltersProps) => {
@@ -61,43 +73,69 @@ export const FeedbackFilters = ({
   const { addToast } = useToast();
 
   return (
-    <Toolbar>
-      <ToolbarContent>
-        <ToolbarItem>
-          <FeedbackSelect
-            label="Category"
-            options={CATEGORY_OPTIONS}
-            value={category}
-            onChange={onCategoryChange}
-          />
-        </ToolbarItem>
-        <ToolbarItem>
-          <FeedbackSelect
-            label="Status"
-            options={STATUS_OPTIONS}
-            value={status}
-            onChange={onStatusChange}
-          />
-        </ToolbarItem>
-        <ToolbarItem>
-          <FeedbackSelect
-            label="Priority"
-            options={PRIORITY_OPTIONS}
-            value={priority}
-            onChange={onPriorityChange}
-          />
-        </ToolbarItem>
-        <ToolbarItem>
-          <FeedbackSelect
-            label="Sort"
-            options={SORT_OPTIONS}
-            value={sort}
-            onChange={onSortChange}
-          />
-        </ToolbarItem>
+    <Toolbar className="app-feedback-toolbar" role="toolbar">
+      <ToolbarContent className="app-feedback-toolbar-content">
+        <ToolbarGroup className="app-feedback-toolbar-filters">
+          <ToolbarItem className="app-feedback-search">
+            <FormGroup
+              className="app-feedback-filter-group"
+              fieldId="feedback-filter-search"
+              label="Search"
+            >
+              <TextInput
+                aria-label="Search feedback"
+                customIcon={<SearchIcon />}
+                id="feedback-filter-search"
+                placeholder="Descriptions or submitter…"
+                type="search"
+                value={search}
+                onChange={(_e, value) => onSearchChange(value)}
+              />
+            </FormGroup>
+          </ToolbarItem>
+          <ToolbarItem>
+            <FeedbackSelect
+              label="Category"
+              options={CATEGORY_OPTIONS}
+              value={category}
+              onChange={onCategoryChange}
+            />
+          </ToolbarItem>
+          <ToolbarItem>
+            <FeedbackSelect
+              label="Status"
+              options={STATUS_OPTIONS}
+              value={status}
+              onChange={onStatusChange}
+            />
+          </ToolbarItem>
+          <ToolbarItem>
+            <FeedbackSelect
+              label="Priority"
+              options={PRIORITY_OPTIONS}
+              value={priority}
+              onChange={onPriorityChange}
+            />
+          </ToolbarItem>
+          <ToolbarItem>
+            <FeedbackSelect
+              label="Sort"
+              options={SORT_OPTIONS}
+              value={sort}
+              onChange={onSortChange}
+            />
+          </ToolbarItem>
+          {hasActiveFilters && (
+            <ToolbarItem className="app-feedback-toolbar-action">
+              <Button icon={<TimesIcon />} variant="link" onClick={onClearFilters}>
+                Clear filters
+              </Button>
+            </ToolbarItem>
+          )}
+        </ToolbarGroup>
         {isAdmin && (
-          <ToolbarGroup align={{ default: 'alignEnd' }}>
-            <ToolbarItem>
+          <ToolbarGroup align={{ default: 'alignEnd' }} className="app-feedback-toolbar-actions">
+            <ToolbarItem className="app-feedback-toolbar-action">
               <Button
                 icon={<DownloadIcon />}
                 variant="secondary"

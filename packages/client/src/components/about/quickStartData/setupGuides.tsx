@@ -9,27 +9,34 @@ export const SETUP_GUIDES: QuickStartDef[] = [
     steps: [
       {
         description: 'Enter your ReportPortal URL, API token, and project name.',
-        link: { label: 'Go to Settings', path: '/settings' },
+        link: {
+          label: 'Go to ReportPortal settings',
+          path: '/settings?tab=integrations&sub=reportportal',
+        },
         title: 'Configure ReportPortal',
       },
       {
         description:
-          'Click "Sync Now" in the masthead or start a full backfill from Settings to import historical data.',
-        link: { label: 'Go to Settings', path: '/settings' },
-        title: 'Run initial poll',
+          'Click Fill historical data under Settings → Polling to import the configured History Range (default 180 days). Use Sync Now in the masthead for a quick 24h refresh.',
+        link: { label: 'Go to Polling', path: '/settings?tab=polling' },
+        title: 'Run initial history fill',
       },
       {
         description:
           'Map Jenkins job names to logical components so launches are grouped correctly.',
-        link: { label: 'Go to Settings', path: '/settings' },
+        link: { label: 'Go to Launchers', path: '/settings?tab=launchers' },
         title: 'Set up component mappings',
       },
       {
         description: 'Add Jira credentials to enable bug creation and linking from failures.',
+        link: { label: 'Go to Jira settings', path: '/settings?tab=integrations&sub=jira' },
+        optional: true,
         title: 'Configure Jira (optional)',
       },
       {
         description: 'Create a Slack or email subscription for automated daily digests.',
+        link: { label: 'Go to Notifications', path: '/settings?tab=notifications' },
+        optional: true,
         title: 'Set up notifications (optional)',
       },
     ],
@@ -68,7 +75,7 @@ export const SETUP_GUIDES: QuickStartDef[] = [
     steps: [
       {
         description: 'Go to Settings > Notification Subscriptions and click "New Subscription".',
-        link: { label: 'Go to Settings', path: '/settings' },
+        link: { label: 'Go to Notifications', path: '/settings?tab=notifications' },
         title: 'Create a subscription',
       },
       {

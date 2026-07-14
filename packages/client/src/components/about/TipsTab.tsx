@@ -26,7 +26,15 @@ export const TipsTab = () => (
                   <Label isCompact>Cmd/Ctrl + S</Label>
                 </DescriptionListTerm>
                 <DescriptionListDescription>
-                  Save settings when on the Settings page
+                  Save settings (Settings page) or save Test Explorer file edits
+                </DescriptionListDescription>
+              </DescriptionListGroup>
+              <DescriptionListGroup>
+                <DescriptionListTerm>
+                  <Label isCompact>Esc</Label>
+                </DescriptionListTerm>
+                <DescriptionListDescription>
+                  Close drawers, modals, and context menus
                 </DescriptionListDescription>
               </DescriptionListGroup>
             </DescriptionList>
@@ -46,6 +54,12 @@ export const TipsTab = () => (
               </DescriptionListGroup>
               <DescriptionListGroup>
                 <DescriptionListTerm>
+                  <Label isCompact>?projects=CNV,MTV</Label>
+                </DescriptionListTerm>
+                <DescriptionListDescription>Filter by Jira projects</DescriptionListDescription>
+              </DescriptionListGroup>
+              <DescriptionListGroup>
+                <DescriptionListTerm>
                   <Label isCompact>?version=4.18</Label>
                 </DescriptionListTerm>
                 <DescriptionListDescription>
@@ -58,6 +72,22 @@ export const TipsTab = () => (
                 </DescriptionListTerm>
                 <DescriptionListDescription>Filter by test tiers</DescriptionListDescription>
               </DescriptionListGroup>
+              <DescriptionListGroup>
+                <DescriptionListTerm>
+                  <Label isCompact>?tab=polling</Label>
+                </DescriptionListTerm>
+                <DescriptionListDescription>
+                  Open Settings → Polling (also supports integrations&sub=…)
+                </DescriptionListDescription>
+              </DescriptionListGroup>
+              <DescriptionListGroup>
+                <DescriptionListTerm>
+                  <Label isCompact>?tab=features</Label>
+                </DescriptionListTerm>
+                <DescriptionListDescription>
+                  Deep-link About tabs: overview, features, quickstart, tips
+                </DescriptionListDescription>
+              </DescriptionListGroup>
             </DescriptionList>
           </CardBody>
         </Card>
@@ -68,8 +98,8 @@ export const TipsTab = () => (
           <CardBody>
             <List>
               <ListItem>
-                The <strong>global component filter</strong> in the masthead persists across all
-                pages — set it once and every page filters accordingly.
+                The <strong>global project / component filter</strong> in the masthead persists
+                across pages — pick a project first to scope components.
               </ListItem>
               <ListItem>
                 Use the <strong>date range selector</strong> in the masthead to control the lookback
@@ -91,6 +121,10 @@ export const TipsTab = () => (
                 The <strong>Activity</strong> nav item shows a badge when there is new activity
                 since your last visit.
               </ListItem>
+              <ListItem>
+                Browse <strong>About → Features</strong> with search and QE/Admin filters, or export
+                the catalog as Markdown for onboarding docs.
+              </ListItem>
             </List>
           </CardBody>
         </Card>
@@ -105,8 +139,14 @@ export const TipsTab = () => (
                 trigger a manual sync from the masthead.
               </ListItem>
               <ListItem>
-                A <strong>full backfill</strong> re-fetches all historical data (up to 180 days).
-                Use this after first setup or when data seems stale.
+                A <strong>Fill historical data</strong> action in Settings → Polling imports the
+                configured History Range (up to 180 days by default) without wiping the database.
+                Use this after first setup or when coverage looks short.
+              </ListItem>
+              <ListItem>
+                Use <strong>Test all connections</strong> on the Settings status banner to verify
+                ReportPortal, Jira, Jenkins, Git, Smartsheet, AI, Job Insight, and repositories in
+                one run.
               </ListItem>
               <ListItem>
                 Jenkins enrichment adds component, team, and tier metadata from build parameters. It

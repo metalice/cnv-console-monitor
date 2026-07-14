@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 const VALID_TABS = new Set([
   'notifications',
   'integrations',
+  'polling',
   'team-report',
   'launchers',
   'repositories',
@@ -13,14 +14,31 @@ const VALID_TABS = new Set([
 ]);
 
 const DEFAULT_TAB = 'notifications';
+const DEFAULT_INTEGRATION_SUB = 'reportportal';
 
 export const useSettingsPageNav = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initial = searchParams.get('tab') ?? DEFAULT_TAB;
-  const [activeTab, setActiveTabState] = useState(VALID_TABS.has(initial) ? initial : DEFAULT_TAB);
+  const initialTab = searchParams.get('tab') ?? DEFAULT_TAB;
+  const initialSub = searchParams.get('sub') ?? DEFAULT_INTEGRATION_SUB;
+
+  // Legacy deep link: Integrations → Polling is now its own top-level tab.
+  const resolvedInitialTab =
+    initialTab === 'integrations' && initialSub === 'polling'
+      ? 'polling'
+      : VALID_TABS.has(initialTab)
+        ? initialTab
+        : DEFAULT_TAB;
+
+  const [activeTab, setActiveTabState] = useState(resolvedInitialTab);
   const [integrationSubTab, setIntegrationSubTabState] = useState(
-    searchParams.get('sub') ?? 'reportportal',
+    initialSub === 'polling' ? DEFAULT_INTEGRATION_SUB : initialSub,
   );
+
+  useEffect(() => {
+    if (initialTab === 'integrations' && initialSub === 'polling') {
+      setSearchParams({ tab: 'polling' }, { replace: true });
+    }
+  }, [initialTab, initialSub, setSearchParams]);
 
   const setActiveTab = useCallback(
     (tab: string) => {
@@ -32,6 +50,11 @@ export const useSettingsPageNav = () => {
 
   const setIntegrationSubTab = useCallback(
     (sub: string) => {
+      if (sub === 'polling') {
+        setActiveTabState('polling');
+        setSearchParams({ tab: 'polling' }, { replace: true });
+        return;
+      }
       setIntegrationSubTabState(sub);
       setSearchParams({ sub, tab: 'integrations' }, { replace: true });
     },

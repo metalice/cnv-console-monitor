@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -23,21 +23,51 @@ export type FeatureItem = {
   capabilities: string[];
   adminOnly?: boolean;
   aiPowered?: boolean;
-  icon?: React.ReactNode;
+  icon?: ReactNode;
 };
 
 export type FeatureGroupProps = {
   title: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   features: FeatureItem[];
+  defaultExpanded?: boolean;
+  forceExpanded?: boolean;
 };
 
-export const FeatureGroup: React.FC<FeatureGroupProps> = ({ features, icon, title }) => {
-  const [expanded, setExpanded] = useState(false);
+const matchesQuery = (feature: FeatureItem, query: string): boolean => {
+  if (!query) {
+    return true;
+  }
+  const haystack = [feature.title, feature.description, ...feature.capabilities]
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(query);
+};
+
+type FeatureGroupComponentProps = FeatureGroupProps & { searchQuery?: string };
+
+export const FeatureGroup = ({
+  defaultExpanded = false,
+  features,
+  forceExpanded,
+  icon,
+  searchQuery = '',
+  title,
+}: FeatureGroupComponentProps) => {
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const navigate = useNavigate();
+  const query = searchQuery.trim().toLowerCase();
+  const visibleFeatures = features.filter(feature => matchesQuery(feature, query));
+  const isExpanded = forceExpanded || expanded || (query.length > 0 && visibleFeatures.length > 0);
+
+  if (visibleFeatures.length === 0) {
+    return null;
+  }
+
+  const groupId = `about-feature-${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}`;
 
   return (
-    <Card className="app-about-feature-group">
+    <Card className="app-about-feature-group" id={groupId}>
       <CardTitle>
         <Flex alignItems={{ default: 'alignItemsCenter' }} spaceItems={{ default: 'spaceItemsSm' }}>
           <FlexItem>{icon}</FlexItem>
@@ -46,32 +76,39 @@ export const FeatureGroup: React.FC<FeatureGroupProps> = ({ features, icon, titl
           </FlexItem>
           <FlexItem>
             <Label isCompact color="blue">
-              {features.length}
+              {visibleFeatures.length}
+              {visibleFeatures.length !== features.length ? ` / ${features.length}` : ''}
             </Label>
           </FlexItem>
         </Flex>
       </CardTitle>
       <CardBody>
         <ExpandableSection
-          isExpanded={expanded}
+          isExpanded={isExpanded}
           toggleContent={
             <Flex
               alignItems={{ default: 'alignItemsCenter' }}
               spaceItems={{ default: 'spaceItemsSm' }}
             >
-              <FlexItem>{expanded ? <AngleDownIcon /> : <AngleRightIcon />}</FlexItem>
-              <FlexItem>{expanded ? 'Show less' : `Show ${features.length} features`}</FlexItem>
+              <FlexItem>{isExpanded ? <AngleDownIcon /> : <AngleRightIcon />}</FlexItem>
+              <FlexItem>
+                {isExpanded ? 'Show less' : `Show ${visibleFeatures.length} features`}
+              </FlexItem>
             </Flex>
           }
-          onToggle={(_e, isExpanded) => setExpanded(isExpanded)}
+          onToggle={(_e, nextExpanded) => {
+            if (!forceExpanded && query.length === 0) {
+              setExpanded(nextExpanded);
+            }
+          }}
         >
-          {features.map(feature => (
+          {visibleFeatures.map(feature => (
             <div className="app-about-feature-item" key={feature.title}>
               <Flex
                 alignItems={{ default: 'alignItemsFlexStart' }}
                 justifyContent={{ default: 'justifyContentSpaceBetween' }}
               >
-                <FlexItem style={{ flex: 1 }}>
+                <FlexItem className="app-flex-1">
                   <Flex
                     alignItems={{ default: 'alignItemsCenter' }}
                     className="app-mb-xs"
@@ -114,8 +151,7 @@ export const FeatureGroup: React.FC<FeatureGroupProps> = ({ features, icon, titl
                       iconPosition="end"
                       size="sm"
                       variant="link"
-                      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-                      onClick={() => navigate(feature.path!)}
+                      onClick={() => navigate(feature.path ?? '')}
                     >
                       Open
                     </Button>

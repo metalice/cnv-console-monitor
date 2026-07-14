@@ -1,4 +1,4 @@
-import React from 'react';
+import { type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { Card, CardBody, Content, Flex, FlexItem, Label } from '@patternfly/react-core';
@@ -6,19 +6,19 @@ import { CheckCircleIcon, TimesCircleIcon } from '@patternfly/react-icons';
 
 type IntegrationCardProps = {
   name: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   description: string;
   connected: boolean;
   settingsPath?: string;
 };
 
-export const IntegrationCard: React.FC<IntegrationCardProps> = ({
+export const IntegrationCard = ({
   connected,
   description,
   icon,
   name,
   settingsPath,
-}) => {
+}: IntegrationCardProps) => {
   const navigate = useNavigate();
 
   return (

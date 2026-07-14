@@ -1,3 +1,5 @@
+import type { KeyboardEvent } from 'react';
+
 import type { Feedback } from '@cnv-monitor/shared';
 import { timeAgo } from '@cnv-monitor/shared';
 
@@ -11,6 +13,7 @@ import {
   Label,
 } from '@patternfly/react-core';
 import {
+  AngleRightIcon,
   ArrowUpIcon,
   BugIcon,
   CubesIcon,
@@ -19,6 +22,12 @@ import {
 } from '@patternfly/react-icons';
 
 import { useVoteFeedback } from '../../hooks/useFeedback';
+
+import {
+  feedbackCategoryLabel,
+  feedbackPriorityLabel,
+  feedbackStatusLabel,
+} from './feedbackLabels';
 
 type FeedbackCardProps = {
   isRead?: boolean;
@@ -50,17 +59,29 @@ const STATUS_COLORS: Record<string, 'blue' | 'green' | 'orange' | 'grey'> = {
 export const FeedbackCard = ({ isRead = true, item, onSelect }: FeedbackCardProps) => {
   const voteMutation = useVoteFeedback();
 
+  const openCard = () => onSelect(item.id);
+
   const handleVote = (e: React.MouseEvent) => {
     e.stopPropagation();
     voteMutation.mutate({ id: item.id, remove: item.userHasVoted });
   };
 
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openCard();
+    }
+  };
+
   return (
     <Card
       isClickable
-      isSelectable
+      aria-label={`Open feedback #${item.id}`}
       className={`app-feedback-card${isRead ? '' : ' app-feedback-card--unread'}`}
-      onClick={() => onSelect(item.id)}
+      role="button"
+      tabIndex={0}
+      onClick={openCard}
+      onKeyDown={handleKeyDown}
     >
       <CardHeader>
         <div className="app-feedback-card-header">
@@ -69,9 +90,11 @@ export const FeedbackCard = ({ isRead = true, item, onSelect }: FeedbackCardProp
               color={CATEGORY_COLORS[item.category] ?? 'grey'}
               icon={CATEGORY_ICONS[item.category]}
             >
-              {item.category}
+              {feedbackCategoryLabel(item.category)}
             </Label>
-            <Label color={STATUS_COLORS[item.status] ?? 'grey'}>{item.status}</Label>
+            <Label color={STATUS_COLORS[item.status] ?? 'grey'}>
+              {feedbackStatusLabel(item.status)}
+            </Label>
             {item.priority && (
               <Label
                 color={
@@ -82,7 +105,7 @@ export const FeedbackCard = ({ isRead = true, item, onSelect }: FeedbackCardProp
                       : 'grey'
                 }
               >
-                {item.priority}
+                {feedbackPriorityLabel(item.priority)}
               </Label>
             )}
           </div>
@@ -94,7 +117,7 @@ export const FeedbackCard = ({ isRead = true, item, onSelect }: FeedbackCardProp
       <CardTitle className="app-feedback-card-title">
         {!isRead && <span className="app-feedback-unread-dot" />}
         {item.description.substring(0, 120)}
-        {item.description.length > 120 ? '...' : ''}
+        {item.description.length > 120 ? '…' : ''}
       </CardTitle>
       <CardBody>
         <div className="app-feedback-card-footer">
@@ -119,6 +142,10 @@ export const FeedbackCard = ({ isRead = true, item, onSelect }: FeedbackCardProp
             >
               {item.voteCount}
             </Button>
+            <span className="app-feedback-card-open">
+              View
+              <AngleRightIcon />
+            </span>
           </div>
         </div>
       </CardBody>

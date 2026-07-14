@@ -4,7 +4,7 @@ import { type ReportPollStatus } from '@cnv-monitor/shared';
 
 import { useQueryClient } from '@tanstack/react-query';
 
-import { fetchReportPollStatus, triggerReportPoll } from '../api/reportPoll';
+import { cancelReportPoll, fetchReportPollStatus, triggerReportPoll } from '../api/reportPoll';
 import { useComponentFilter } from '../context/ComponentFilterContext';
 import { useProjectFilter } from '../context/ProjectFilterContext';
 import { useToast } from '../context/ToastContext';
@@ -91,6 +91,17 @@ export const useReportPollStatus = ({ silent = false } = {}) => {
     return stopPolling;
   }, [selectedComponent, selectedProject, startPolling, stopPolling]);
 
+  const cancel = useCallback(async () => {
+    try {
+      await cancelReportPoll(selectedComponent, selectedProject);
+    } catch {
+      // best-effort server cancel
+    }
+    stopPolling();
+    setStatus(INITIAL_STATE);
+    addToast('info', 'Report generation cancelled');
+  }, [addToast, selectedComponent, selectedProject, stopPolling]);
+
   const trigger = useCallback(
     async (params?: {
       components?: string[];
@@ -115,5 +126,5 @@ export const useReportPollStatus = ({ silent = false } = {}) => {
     [selectedComponent, selectedProject, startPolling],
   );
 
-  return { isStarting, status, trigger };
+  return { cancel, isStarting, status, trigger };
 };

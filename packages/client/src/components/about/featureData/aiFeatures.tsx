@@ -50,7 +50,7 @@ export const AI_FEATURES_GROUP: FeatureGroupProps = {
         'Vertex AI auto-refresh via ADC',
       ],
       description: 'Choose between Gemini, OpenAI, Anthropic, Vertex AI Claude, or local Ollama.',
-      path: '/settings',
+      path: '/settings?tab=integrations&sub=ai',
       title: 'Multi-Provider Support',
     },
   ],

@@ -104,7 +104,7 @@ const ReportsTab = ({ pollStatus }: ReportsTabProps) => {
 
   return (
     <>
-      <PollProgress status={pollStatus.status} />
+      <PollProgress status={pollStatus.status} onCancel={pollStatus.cancel} />
 
       {showEmptyState ? (
         <EmptyState headingLevel="h3" icon={CubesIcon} titleText="No team reports">

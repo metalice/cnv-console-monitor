@@ -5,6 +5,8 @@ import {
   ExclamationCircleIcon,
   ExclamationTriangleIcon,
   HomeIcon,
+  InfoCircleIcon,
+  ListIcon,
   MagicIcon,
   SearchIcon,
   UserIcon,
@@ -29,6 +31,19 @@ export const DAILY_MONITORING_GROUP: FeatureGroupProps = {
     },
     {
       capabilities: [
+        'Searchable feature catalog with QE/Admin filters',
+        'Live integration status and data coverage alerts',
+        'Quick Start progress and Tips deep links (?tab=…)',
+        'Export features as Markdown',
+      ],
+      description:
+        'Product guide covering features, integrations, onboarding workflows, and keyboard tips.',
+      icon: <InfoCircleIcon />,
+      path: '/about',
+      title: 'About & Feature Guide',
+    },
+    {
+      capabilities: [
         'Per-component or global acknowledgment',
         'Notes field for review comments',
         'Reviewer streak and coverage tracking',
@@ -50,6 +65,19 @@ export const DAILY_MONITORING_GROUP: FeatureGroupProps = {
       path: '/my-work',
       title: 'My Work',
     },
+    {
+      capabilities: [
+        'Action feed with filters and CSV export',
+        'Digest summary with period comparison',
+        'Review calendar and reviewer stats',
+        'Pin important entries; unread badge in the nav',
+      ],
+      description:
+        'Team triage and acknowledgment activity with digests, reviewer stats, and filters.',
+      icon: <ListIcon />,
+      path: '/activity',
+      title: 'Activity Feed',
+    },
   ],
   icon: <HomeIcon />,
   title: 'Daily Monitoring',
@@ -66,9 +94,8 @@ export const TEST_ANALYSIS_GROUP: FeatureGroupProps = {
         'Similar failures panel',
       ],
       description:
-        'Deep-dive into a single launch or group of launches, with test items, logs, and artifacts.',
+        'Deep-dive into a single launch or group of launches, with test items, logs, and artifacts. Open any launch from the Dashboard.',
       icon: <DatabaseIcon />,
-      path: '/',
       title: 'Launch Detail',
     },
     {
@@ -101,7 +128,8 @@ export const TEST_ANALYSIS_GROUP: FeatureGroupProps = {
         'Triage log for this specific test',
         'Links to affected launches',
       ],
-      description: 'Per-test deep-dive showing history, streak, and triage timeline.',
+      description:
+        'Per-test deep-dive showing history, streak, and triage timeline. Open any test name from Failures or Flaky Tests.',
       title: 'Test Profile',
     },
     {
@@ -127,6 +155,7 @@ export const TEST_ANALYSIS_GROUP: FeatureGroupProps = {
       description:
         'Deep AI-powered failure analysis via Jenkins Job Insight, with peer review from multiple AI models.',
       icon: <MagicIcon />,
+      path: '/settings?tab=integrations&sub=job-insight',
       title: 'AI Deep Analysis',
     },
   ],

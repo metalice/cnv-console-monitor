@@ -14,7 +14,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 
 import type { AlertMessage } from './types';
-import { isMaskedValue } from './types';
+import { isMaskedValue, parseJiraProjectKeys } from './types';
 import { resolveJiraMeta, resolveRpProjectOptions } from './useSettingsMeta';
 
 export const useSettingsState = () => {
@@ -67,11 +67,13 @@ export const useSettingsState = () => {
     enabled: jiraTestMode && jiraTokenDirty && Boolean(jiraProject) && Boolean(val('jira.token')),
     queryFn: () =>
       testJiraConnection({
+        email: val('jira.email'),
         projectKey: jiraProject,
+        projectKeys: parseJiraProjectKeys(val),
         token: val('jira.token'),
         url: val('jira.url'),
       }),
-    queryKey: ['jiraMetaDraft', jiraProject, val('jira.url'), val('jira.token')],
+    queryKey: ['jiraMetaDraft', jiraProject, val('jira.url'), val('jira.email'), val('jira.token')],
     retry: false,
     staleTime: 5 * 60 * 1000,
   });
@@ -148,7 +150,9 @@ export const useSettingsState = () => {
       const jiraTokenProvided =
         isDirty('jira.token') || tokenEditing['jira.token'] || !isMaskedValue(jiraTokenValue);
       return testJiraConnection({
+        email: val('jira.email'),
         projectKey: val('jira.projectKey'),
+        projectKeys: parseJiraProjectKeys(val),
         token: jiraTokenProvided ? jiraTokenValue : undefined,
         url: val('jira.url'),
       });

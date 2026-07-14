@@ -1,9 +1,14 @@
+import { useState } from 'react';
+
 import { type ReportPollStatus } from '@cnv-monitor/shared';
 
 import {
   Alert,
+  Button,
   Content,
   ExpandableSection,
+  Flex,
+  FlexItem,
   Progress,
   Stack,
   StackItem,
@@ -21,13 +26,20 @@ const STEP_LABELS: Record<string, string> = {
 };
 
 type PollProgressProps = {
+  onCancel?: () => void;
   status: ReportPollStatus;
 };
 
-export const PollProgress = ({ status }: PollProgressProps) => {
+export const PollProgress = ({ onCancel, status }: PollProgressProps) => {
+  const [isCancelling, setIsCancelling] = useState(false);
   const isRunning = status.status === 'running';
   const isFailed = status.status === 'failed';
   const stepLabel = STEP_LABELS[status.currentStep] ?? status.currentStep;
+
+  const handleCancel = () => {
+    setIsCancelling(true);
+    onCancel?.();
+  };
 
   if (!isRunning && !isFailed) return null;
 
@@ -43,12 +55,23 @@ export const PollProgress = ({ status }: PollProgressProps) => {
 
       {isRunning && (
         <StackItem>
-          <Progress
-            aria-label="Report generation progress"
-            className="app-report-progress"
-            title={stepLabel}
-            value={status.progress}
-          />
+          <Flex alignItems={{ default: 'alignItemsCenter' }}>
+            <FlexItem grow={{ default: 'grow' }}>
+              <Progress
+                aria-label="Report generation progress"
+                className="app-report-progress"
+                title={stepLabel}
+                value={status.progress}
+              />
+            </FlexItem>
+            {onCancel && (
+              <FlexItem>
+                <Button isDanger isDisabled={isCancelling} variant="link" onClick={handleCancel}>
+                  Cancel generation
+                </Button>
+              </FlexItem>
+            )}
+          </Flex>
         </StackItem>
       )}
 

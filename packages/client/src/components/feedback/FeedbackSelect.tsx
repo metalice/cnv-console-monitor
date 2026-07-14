@@ -8,15 +8,19 @@ type FeedbackSelectProps = {
 };
 
 export const FeedbackSelect = ({ label, onChange, options, value }: FeedbackSelectProps) => (
-  <FormGroup fieldId={`feedback-filter-${label}`} label={label}>
+  <FormGroup
+    className="app-feedback-filter-group"
+    fieldId={`feedback-filter-${label.toLowerCase().replaceAll(/\s+/g, '-')}`}
+    label={label}
+  >
     <FormSelect
       aria-label={label}
-      id={`feedback-filter-${label}`}
+      id={`feedback-filter-${label.toLowerCase().replaceAll(/\s+/g, '-')}`}
       value={value}
       onChange={(_e, val) => onChange(val)}
     >
       {options.map(opt => (
-        <FormSelectOption key={opt.value} label={opt.label} value={opt.value} />
+        <FormSelectOption key={opt.value || 'all'} label={opt.label} value={opt.value} />
       ))}
     </FormSelect>
   </FormGroup>

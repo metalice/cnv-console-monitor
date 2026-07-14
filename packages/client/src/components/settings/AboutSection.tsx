@@ -1,5 +1,13 @@
+import { useNavigate } from 'react-router-dom';
+
 import { Button, Card, CardBody, CardTitle, Content, Flex, FlexItem } from '@patternfly/react-core';
-import { DownloadIcon, MoonIcon, SunIcon, UploadIcon } from '@patternfly/react-icons';
+import {
+  ArrowRightIcon,
+  DownloadIcon,
+  MoonIcon,
+  SunIcon,
+  UploadIcon,
+} from '@patternfly/react-icons';
 
 import { fetchSettings, updateSettings } from '../../api/settings';
 import { usePreferences } from '../../context/PreferencesContext';
@@ -19,6 +27,7 @@ type AboutSectionProps = {
 };
 
 export const AboutSection = ({ isAdmin }: AboutSectionProps) => {
+  const navigate = useNavigate();
   const { preferences, setPreference } = usePreferences();
   const { addToast } = useToast();
 
@@ -78,6 +87,17 @@ export const AboutSection = ({ isAdmin }: AboutSectionProps) => {
             <Content className="app-text-muted" component="small">
               CNV Console Monitor
             </Content>
+          </FlexItem>
+          <FlexItem>
+            <Button
+              icon={<ArrowRightIcon />}
+              iconPosition="end"
+              size="sm"
+              variant="link"
+              onClick={() => navigate('/about')}
+            >
+              Open full About page
+            </Button>
           </FlexItem>
           <FlexItem>
             <Flex

@@ -30,6 +30,7 @@ const createIdleState = (): ReportPollStatus => ({
 
 const states = new Map<string, ReportPollStatus>();
 const resetTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const abortControllers = new Map<string, AbortController>();
 
 let currentPollComponent: string | undefined;
 
@@ -100,8 +101,33 @@ export const logReportPoll = (step: ReportPollStep, message: string, component?:
   state.logs.push({ message, step, timestamp: new Date().toISOString() });
 };
 
+export const getAbortSignal = (component?: string): AbortSignal => {
+  const key = resolveKey(component);
+  const controller = new AbortController();
+  abortControllers.set(key, controller);
+  return controller.signal;
+};
+
+export const cancelReportPoll = (component?: string): boolean => {
+  const key = resolveKey(component);
+  const controller = abortControllers.get(key);
+  if (!controller) return false;
+  controller.abort();
+  abortControllers.delete(key);
+  const state = states.get(key);
+  if (state) {
+    state.status = 'cancelled';
+    state.error = 'Cancelled by user';
+    state.completedAt = new Date().toISOString();
+    scheduleReset(key);
+  }
+  log.info({ component: component ?? 'all' }, 'Poll cancelled by user');
+  return true;
+};
+
 export const completeReportPoll = (component?: string): void => {
   const key = resolveKey(component);
+  abortControllers.delete(key);
   const state = states.get(key);
   if (!state) return;
   state.status = 'completed';
@@ -113,6 +139,7 @@ export const completeReportPoll = (component?: string): void => {
 
 export const failReportPoll = (error: string, component?: string): void => {
   const key = resolveKey(component);
+  abortControllers.delete(key);
   const state = states.get(key);
   if (!state) return;
   state.status = 'failed';

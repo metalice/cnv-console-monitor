@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchFeedbackById,
   fetchFeedbackList,
+  fetchFeedbackStats,
   fetchPendingSatisfaction,
   fetchUnreadFeedbackCount,
   markFeedbackAsRead,
@@ -26,6 +27,7 @@ type FeedbackFilters = {
   limit?: number;
   page?: number;
   priority?: string;
+  q?: string;
   sort?: string;
   status?: string;
 };
@@ -34,6 +36,13 @@ export const useFeedbackList = (filters: FeedbackFilters = {}) =>
   useQuery({
     queryFn: () => fetchFeedbackList(filters),
     queryKey: ['feedback', 'list', filters],
+    staleTime: ONE_MINUTE_MS,
+  });
+
+export const useFeedbackStats = () =>
+  useQuery({
+    queryFn: fetchFeedbackStats,
+    queryKey: ['feedback', 'stats'],
     staleTime: ONE_MINUTE_MS,
   });
 

@@ -167,7 +167,7 @@ router.post('/backfill', requireAdmin, (_req: Request, res: Response) => {
     return;
   }
   const lookbackDays = config.schedule.initialLookbackDays;
-  res.json({ lookbackDays, success: true });
+  res.json({ clearData: true, lookbackDays, success: true });
   startPipeline({ clearData: true, lookbackHours: lookbackDays * 24, mode: 'full' })
     .then(() => {
       setLastPollAt(Date.now());
@@ -175,6 +175,38 @@ router.post('/backfill', requireAdmin, (_req: Request, res: Response) => {
       return undefined;
     })
     .catch(err => log.error({ err }, 'Backfill failed'));
+});
+
+/**
+ * Non-destructive history fill: fetch the configured lookback window and upsert
+ * into the existing DB (does not delete launches/test items).
+ */
+router.post('/fill-history', requireAdmin, (req: Request, res: Response) => {
+  const manager = getPipelineManager();
+  if (manager.isActive()) {
+    res.status(409).json({ error: 'Pipeline already running' });
+    return;
+  }
+
+  const lookbackDaysRaw = req.query.lookbackDays;
+  const lookbackDaysParsed =
+    typeof lookbackDaysRaw === 'string' ? Number.parseInt(lookbackDaysRaw, 10) : Number.NaN;
+  const lookbackDays =
+    Number.isFinite(lookbackDaysParsed) && lookbackDaysParsed > 0
+      ? lookbackDaysParsed
+      : config.schedule.initialLookbackDays;
+  const lookbackHours = lookbackDays * 24;
+
+  res.json({ clearData: false, lookbackDays, lookbackHours, success: true });
+
+  startPipeline({ clearData: false, lookbackHours, mode: 'full' })
+    .then(() => {
+      setLastPollAt(Date.now());
+      broadcast('data-updated');
+      log.info({ lookbackDays }, 'Fill history completed');
+      return undefined;
+    })
+    .catch(err => log.error({ err }, 'Fill history failed'));
 });
 
 export default router;

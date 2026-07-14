@@ -1,40 +1,56 @@
-import { Button, Flex, FlexItem, PageSection } from '@patternfly/react-core';
+import { Button, Flex, FlexItem } from '@patternfly/react-core';
 
 type UnsavedChangesBarProps = {
   isSaving: boolean;
+  isVisible: boolean;
   onSave: () => void;
 };
 
-export const UnsavedChangesBar = ({ isSaving, onSave }: UnsavedChangesBarProps) => (
-  <PageSection className="app-sticky-save-bar">
+export const UnsavedChangesBar = ({ isSaving, isVisible, onSave }: UnsavedChangesBarProps) => (
+  <div
+    aria-hidden={!isVisible}
+    className={`app-fixed-save-bar${isVisible ? ' app-fixed-save-bar--visible' : ''}`}
+  >
     <Flex
       alignItems={{ default: 'alignItemsCenter' }}
+      className="app-fixed-save-bar__inner"
       justifyContent={{ default: 'justifyContentSpaceBetween' }}
     >
       <FlexItem>
         <Flex alignItems={{ default: 'alignItemsCenter' }} spaceItems={{ default: 'spaceItemsSm' }}>
           <FlexItem>
-            <span className="app-unsaved-dot" />
+            <span aria-hidden="true" className="app-unsaved-dot" />
           </FlexItem>
           <FlexItem>
-            <strong>Unsaved changes</strong>
+            <span className="app-fixed-save-bar__message">You have unsaved changes</span>
           </FlexItem>
         </Flex>
       </FlexItem>
       <FlexItem>
         <Flex spaceItems={{ default: 'spaceItemsSm' }}>
           <FlexItem>
-            <Button variant="link" onClick={() => window.location.reload()}>
+            <Button
+              className="app-fixed-save-bar__discard"
+              isDisabled={!isVisible}
+              variant="link"
+              onClick={() => window.location.reload()}
+            >
               Discard
             </Button>
           </FlexItem>
           <FlexItem>
-            <Button isLoading={isSaving} variant="primary" onClick={onSave}>
-              Save Changes
+            <Button
+              className="app-fixed-save-bar__save"
+              isDisabled={!isVisible}
+              isLoading={isSaving}
+              variant="primary"
+              onClick={onSave}
+            >
+              Save changes
             </Button>
           </FlexItem>
         </Flex>
       </FlexItem>
     </Flex>
-  </PageSection>
+  </div>
 );

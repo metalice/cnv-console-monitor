@@ -41,7 +41,8 @@ export const WORKFLOW_GUIDES: QuickStartDef[] = [
         title: 'Open the Releases page',
       },
       {
-        description: 'Click a version to see its dashboard with test readiness and blockers.',
+        description: 'Click a version to see its readiness score, blockers, and risk indicators.',
+        link: { label: 'Go to Readiness', path: '/readiness' },
         title: 'Select a version',
       },
       {
@@ -60,8 +61,8 @@ export const WORKFLOW_GUIDES: QuickStartDef[] = [
     steps: [
       {
         description:
-          'Go to Settings > AI Configuration and select a provider (Gemini, OpenAI, Vertex Claude, etc.).',
-        link: { label: 'Go to Settings', path: '/settings' },
+          'Go to Settings → Integrations → AI and select a provider (Gemini, OpenAI, Vertex Claude, etc.).',
+        link: { label: 'Go to AI settings', path: '/settings?tab=integrations&sub=ai' },
         title: 'Configure AI provider',
       },
       {

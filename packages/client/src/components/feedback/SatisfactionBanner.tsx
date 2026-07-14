@@ -21,37 +21,41 @@ export const SatisfactionBanner = () => {
     <Alert
       isInline
       className="app-mb-md"
-      title={
-        <Flex alignItems={{ default: 'alignItemsCenter' }} spaceItems={{ default: 'spaceItemsMd' }}>
-          <FlexItem>
-            Your feedback &ldquo;{item.description}
-            {item.description.length >= 100 ? '…' : ''}&rdquo; was resolved. Was this helpful?
-          </FlexItem>
-          <FlexItem>
-            <Button
-              icon={<OutlinedThumbsUpIcon />}
-              isDisabled={submitMutation.isPending}
-              size="sm"
-              variant="link"
-              onClick={() => handleRate(true)}
-            >
-              Yes
-            </Button>
-          </FlexItem>
-          <FlexItem>
-            <Button
-              icon={<OutlinedThumbsDownIcon />}
-              isDisabled={submitMutation.isPending}
-              size="sm"
-              variant="link"
-              onClick={() => handleRate(false)}
-            >
-              No
-            </Button>
-          </FlexItem>
-        </Flex>
-      }
+      title="Was this feedback resolution helpful?"
       variant="info"
-    />
+    >
+      <Flex
+        alignItems={{ default: 'alignItemsCenter' }}
+        flexWrap={{ default: 'wrap' }}
+        spaceItems={{ default: 'spaceItemsMd' }}
+      >
+        <FlexItem className="app-flex-1">
+          Your feedback &ldquo;{item.description}
+          {item.description.length >= 100 ? '…' : ''}&rdquo; was resolved.
+        </FlexItem>
+        <FlexItem>
+          <Button
+            icon={<OutlinedThumbsUpIcon />}
+            isDisabled={submitMutation.isPending}
+            size="sm"
+            variant="secondary"
+            onClick={() => handleRate(true)}
+          >
+            Yes
+          </Button>
+        </FlexItem>
+        <FlexItem>
+          <Button
+            icon={<OutlinedThumbsDownIcon />}
+            isDisabled={submitMutation.isPending}
+            size="sm"
+            variant="secondary"
+            onClick={() => handleRate(false)}
+          >
+            No
+          </Button>
+        </FlexItem>
+      </Flex>
+    </Alert>
   );
 };

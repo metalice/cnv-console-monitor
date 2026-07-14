@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { AppDataSource } from './db/data-source';
+import { initializeDatabase } from './db/initDatabase';
 import { getAllSubscriptions } from './db/store';
 import { dispatchToSubscription } from './notifiers/dispatch';
 import { buildDailyReport } from './analyzer';
@@ -30,8 +30,7 @@ const dispatchToSubscriptions = async (): Promise<void> => {
 
 const main = async (): Promise<void> => {
   log.info('Initializing database...');
-  await AppDataSource.initialize();
-  await AppDataSource.runMigrations();
+  await initializeDatabase(log);
 
   log.info({ project: config.reportportal.project, url: config.reportportal.url }, 'Configuration');
 

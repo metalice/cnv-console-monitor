@@ -43,6 +43,20 @@ export const POLL_INTERVAL_OPTIONS: SearchableSelectOption[] = [
 export const isMaskedValue = (value: string): boolean =>
   value.includes('...') || value.includes('••••');
 
+export const parseJiraProjectKeys = (val: (key: string) => string): string[] => {
+  const raw = val('jira.projectKeys');
+  try {
+    const parsed: unknown = JSON.parse(raw || '[]');
+    if (Array.isArray(parsed)) {
+      return parsed.filter((item): item is string => typeof item === 'string' && item.length > 0);
+    }
+  } catch {
+    /* Ignore parse errors */
+  }
+  const singleKey = val('jira.projectKey');
+  return singleKey ? [singleKey] : [];
+};
+
 export const toOptions = (values: string[]): SearchableSelectOption[] =>
   values.map(value => ({ label: value, value }));
 

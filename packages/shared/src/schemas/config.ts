@@ -17,16 +17,22 @@ export const JiraProjectKeysSchema = z
 
 export const PublicConfigSchema = z.object({
   emailEnabled: z.boolean().optional(),
+  gitEnabled: z.boolean().optional(),
+  initialLookbackDays: z.number().int().positive().optional(),
+  jenkinsEnabled: z.boolean().optional(),
   jiraEnabled: z.boolean(),
   jiraProjectKey: z.string().optional(),
   jiraProjectKeys: z.array(z.string()).optional(),
   jiraUrl: z.string().optional(),
+  jobInsightEnabled: z.boolean().optional(),
   polarionUrl: z.string().optional(),
+  productPagesEnabled: z.boolean().optional(),
   reportportalProject: z.string(),
   reportportalUrl: z.string(),
   rpItemBaseUrl: z.string(),
   rpLaunchBaseUrl: z.string(),
   slackEnabled: z.boolean().optional(),
+  smartsheetEnabled: z.boolean().optional(),
 });
 
 export type PublicConfig = z.infer<typeof PublicConfigSchema>;

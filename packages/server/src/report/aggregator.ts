@@ -33,6 +33,7 @@ type AggregatorOptions = {
   date?: Date;
   generatedBy?: string;
   jiraProject?: string;
+  signal?: AbortSignal;
   since?: string;
   until?: string;
 };
@@ -208,8 +209,14 @@ const computeAggregateStats = (
   };
 };
 
+const throwIfAborted = (signal?: AbortSignal): void => {
+  if (signal?.aborted) {
+    throw new Error('Report generation cancelled');
+  }
+};
+
 export const generateReport = async (options: AggregatorOptions = {}): Promise<void> => {
-  const { component, date = new Date(), generatedBy, jiraProject } = options;
+  const { component, date = new Date(), generatedBy, jiraProject, signal } = options;
   let since: string;
   let until: string;
   let weekId: string;
@@ -241,17 +248,21 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
     logReportPoll('github', msg);
   }
 
+  throwIfAborted(signal);
   stepReportPoll('github', 'Fetching GitHub PRs and commits');
   const githubRepos = repos.filter(repo => repo.provider === 'github');
   const githubData = await fetchGitHubData(githubRepos, since, until, warnings);
 
+  throwIfAborted(signal);
   stepReportPoll('gitlab', 'Fetching GitLab MRs and commits');
   const gitlabRepos = repos.filter(repo => repo.provider === 'gitlab');
   const gitlabData = await fetchGitLabData(gitlabRepos, since, until, warnings);
 
+  throwIfAborted(signal);
   stepReportPoll('jira', 'Fetching Jira tickets');
   const jiraIssues = await fetchJiraData(since.split('T')[0], component, jiraProject, warnings);
 
+  throwIfAborted(signal);
   stepReportPoll('sheets', 'Fetching spreadsheet data');
   if (await isSheetsConfigured()) {
     try {
@@ -266,6 +277,7 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
     }
   }
 
+  throwIfAborted(signal);
   stepReportPoll('ai-mapping', 'AI mapping team identities');
   await discoverAndMapMembers({
     ai,
@@ -276,6 +288,7 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
   });
   const members = await listActiveTeamMembers(component);
 
+  throwIfAborted(signal);
   stepReportPoll('ai-summary', 'Building reports and AI summaries');
   const githubPRSummaries = await enrichGitHubPRs(githubData.prs, githubData.configs, since, until);
   const gitlabPRSummaries = mapGitLabMRs(gitlabData.mrs, since, until);
@@ -305,6 +318,7 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
   const aiSummaries = await generateAISummaries(ai, memberData);
   const aggregateStats = computeAggregateStats(allPRs, allTickets, allCommits);
 
+  throwIfAborted(signal);
   stepReportPoll('saving', 'Saving team report');
   const report = await upsertReport({
     aggregateStats,

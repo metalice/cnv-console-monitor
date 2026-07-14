@@ -138,13 +138,17 @@ router.post(
 
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { category, limit, page, priority, sort, status } = req.query as Record<string, string>;
+    const { category, limit, page, priority, q, sort, status } = req.query as Record<
+      string,
+      string
+    >;
     const result = await listFeedback(
       {
         category,
         limit: limit ? parseInt(limit, 10) : undefined,
         page: page ? parseInt(page, 10) : undefined,
         priority,
+        q: q ? q.trim().slice(0, 100) || undefined : undefined,
         sort: sort === 'votes' ? 'votes' : 'newest',
         status,
       },

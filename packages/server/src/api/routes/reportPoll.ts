@@ -3,7 +3,13 @@ import { Router } from 'express';
 import { validateDateRange } from '@cnv-monitor/shared';
 
 import { runParallelPollCycles, runReportPollCycle } from '../../report/poller';
-import { getAllPollStatuses, getReportPollStatus, isAnyPollRunning } from '../../report/pollState';
+import {
+  cancelReportPoll,
+  getAllPollStatuses,
+  getReportPollStatus,
+  isAnyPollRunning,
+} from '../../report/pollState';
+import { broadcast } from '../../ws';
 
 export const reportPollRouter = Router();
 
@@ -52,6 +58,17 @@ reportPollRouter.post('/', (req, res) => {
 
   res.status(202).json({ message: 'Poll started' });
   runReportPollCycle(component, since, until, generatedBy).catch(Boolean);
+});
+
+reportPollRouter.post('/cancel', (req, res) => {
+  const component = req.query.component as string | undefined;
+  const cancelled = cancelReportPoll(component);
+  if (cancelled) {
+    broadcast('report-poll-cancelled', { component: component ?? null });
+    res.json({ message: 'Report generation cancelled', success: true });
+  } else {
+    res.status(404).json({ error: 'No running report poll found' });
+  }
 });
 
 reportPollRouter.get('/status', (req, res) => {
