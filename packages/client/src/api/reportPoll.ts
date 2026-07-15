@@ -23,6 +23,17 @@ export const triggerReportPoll = (params: TriggerParams = {}): Promise<{ message
   return apiPost(`/report-poll${queryStr ? `?${queryStr}` : ''}`, {});
 };
 
+export const cancelReportPoll = (
+  component?: string,
+  project?: string,
+): Promise<{ message: string; success: boolean }> => {
+  const params = new URLSearchParams();
+  if (component) params.set('component', component);
+  if (project) params.set('project', project);
+  const queryStr = params.toString();
+  return apiPost(`/report-poll/cancel${queryStr ? `?${queryStr}` : ''}`, {});
+};
+
 export const fetchReportPollStatus = (
   component?: string,
   project?: string,

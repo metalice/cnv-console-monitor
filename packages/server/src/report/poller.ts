@@ -5,6 +5,7 @@ import { generateReport } from './aggregator';
 import {
   completeReportPoll,
   failReportPoll,
+  getAbortSignal,
   getAllPollStatuses,
   isReportPollRunning,
   startReportPoll,
@@ -26,8 +27,10 @@ export const runReportPollCycle = async (
   startReportPoll(component);
   broadcastStatus();
 
+  const signal = getAbortSignal(component);
+
   try {
-    await generateReport({ component, generatedBy, since, until });
+    await generateReport({ component, generatedBy, signal, since, until });
     completeReportPoll(component);
     broadcastStatus();
     broadcast('report-data-updated');

@@ -5,7 +5,12 @@ import { AI_FEATURES_GROUP } from './aiFeatures';
 import { TRENDS_ANALYTICS_GROUP } from './analyticsFeatures';
 import { COMPONENTS_GROUP } from './componentFeatures';
 import { DAILY_MONITORING_GROUP, TEST_ANALYSIS_GROUP } from './monitoringFeatures';
-import { NOTIFICATIONS_GROUP, RELEASES_GROUP, TRIAGE_JIRA_GROUP } from './workflowFeatures';
+import {
+  NOTIFICATIONS_GROUP,
+  RELEASES_GROUP,
+  TEAM_COLLABORATION_GROUP,
+  TRIAGE_JIRA_GROUP,
+} from './workflowFeatures';
 
 export const FEATURE_GROUPS: FeatureGroupProps[] = [
   DAILY_MONITORING_GROUP,
@@ -13,6 +18,7 @@ export const FEATURE_GROUPS: FeatureGroupProps[] = [
   TRENDS_ANALYTICS_GROUP,
   TRIAGE_JIRA_GROUP,
   RELEASES_GROUP,
+  TEAM_COLLABORATION_GROUP,
   COMPONENTS_GROUP,
   AI_FEATURES_GROUP,
   NOTIFICATIONS_GROUP,

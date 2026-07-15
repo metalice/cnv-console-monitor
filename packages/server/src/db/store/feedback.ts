@@ -39,6 +39,7 @@ type ListFeedbackFilters = {
   limit?: number;
   page?: number;
   priority?: string;
+  q?: string;
   sort?: 'newest' | 'votes';
   status?: string;
 };
@@ -68,6 +69,12 @@ export const listFeedback = async (
   }
   if (filters.priority) {
     query.andWhere('f.priority = :priority', { priority: filters.priority });
+  }
+  const search = filters.q?.trim();
+  if (search) {
+    query.andWhere('(f.description ILIKE :q OR f.submitted_by ILIKE :q)', {
+      q: `%${search}%`,
+    });
   }
 
   if (filters.sort === 'votes') {

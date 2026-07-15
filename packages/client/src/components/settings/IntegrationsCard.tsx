@@ -1,7 +1,9 @@
 import { Tab, Tabs, TabTitleText } from '@patternfly/react-core';
 import { CheckCircleIcon } from '@patternfly/react-icons';
 import type { UseMutationResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
+import { fetchAIStatus } from '../../api/ai';
 import type { JiraMeta } from '../../api/settings';
 import type { SearchableSelectOption } from '../common/SearchableSelect';
 
@@ -19,6 +21,7 @@ type IntegrationsCardProps = {
   jiraTest: UseMutationResult<unknown, Error, void>;
   jiraTestMsg: AlertMessage | null;
   jiraTokenDirty: boolean;
+  jobInsightEnabled: boolean;
   rpEnabled: boolean;
   rpProjectOptions: string[];
   rpTest: UseMutationResult<unknown, Error, void>;
@@ -39,11 +42,12 @@ const TABS = [
   { key: 'smartsheet', label: 'Smartsheet' },
   { key: 'git', label: 'Git' },
   { key: 'email', label: 'Email' },
-  { key: 'polling', label: 'Polling' },
   { key: 'links', label: 'Links' },
   { key: 'ai', label: 'AI' },
   { key: 'job-insight', label: 'Job Insight' },
 ] as const;
+
+const AI_STATUS_STALE_MS = 2 * 60 * 1000;
 
 export const IntegrationsSection = (props: IntegrationsCardProps) => {
   const {
@@ -52,20 +56,28 @@ export const IntegrationsSection = (props: IntegrationsCardProps) => {
     gitEnabled,
     jenkinsEnabled,
     jiraEnabled,
+    jobInsightEnabled,
     rpEnabled,
     setActiveTab,
     smartsheetEnabled,
   } = props;
 
+  const { data: aiStatus } = useQuery({
+    queryFn: fetchAIStatus,
+    queryKey: ['aiStatus'],
+    staleTime: AI_STATUS_STALE_MS,
+  });
+
+  const aiEnabled = (aiStatus?.providers.length ?? 0) > 0;
+
   const enabled: Record<string, boolean> = {
-    ai: true,
+    ai: aiEnabled,
     email: emailEnabled,
     git: gitEnabled,
     jenkins: jenkinsEnabled,
     jira: jiraEnabled,
-    'job-insight': true,
+    'job-insight': jobInsightEnabled,
     links: true,
-    polling: true,
     reportportal: rpEnabled,
     smartsheet: smartsheetEnabled,
   };

@@ -1,4 +1,4 @@
-import { BanIcon, ChartLineIcon } from '@patternfly/react-icons';
+import { BanIcon, ChartLineIcon, SearchIcon } from '@patternfly/react-icons';
 
 import { type FeatureGroupProps } from '../FeatureCard';
 
@@ -32,11 +32,25 @@ export const TRENDS_ANALYTICS_GROUP: FeatureGroupProps = {
         'Error message pattern grouping',
         'Defect type trends over time',
         'Failures by hour of day',
+        'AI triage accuracy matrix',
       ],
       description:
-        'Top failures, cluster reliability, error patterns, defect trends, and hourly distribution.',
+        'Top failures, cluster reliability, error patterns, defect trends, hourly distribution, and AI triage accuracy.',
       path: '/trends',
       title: 'Advanced Analytics',
+    },
+    {
+      capabilities: [
+        'File tree browser across configured repos',
+        'AI documentation generation and draft review',
+        'Repo sync with progress tracking',
+        'Quarantine management in a dedicated tab',
+      ],
+      description:
+        'Browse mapped test repositories, generate documentation, and sync source trees.',
+      icon: <SearchIcon />,
+      path: '/test-explorer',
+      title: 'Test Explorer',
     },
     {
       aiPowered: true,
@@ -55,7 +69,7 @@ export const TRENDS_ANALYTICS_GROUP: FeatureGroupProps = {
       description:
         'Full quarantine management tab in Test Explorer with analytics, enriched data, and AI-powered fix detection.',
       icon: <BanIcon />,
-      path: '/test-explorer',
+      path: '/test-explorer?tab=quarantine',
       title: 'Quarantine Dashboard',
     },
   ],

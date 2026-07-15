@@ -2,7 +2,7 @@ import http from 'http';
 
 import 'reflect-metadata';
 
-import { AppDataSource } from './db/data-source';
+import { DatabaseConnectionError, initializeDatabase } from './db/initDatabase';
 import { getAllSettings, getMostRecentLaunchTime } from './db/store';
 import { backfillComponentFromSiblings } from './db/store';
 import { createApp } from './api';
@@ -58,9 +58,7 @@ const runScheduledPoll = async (): Promise<void> => {
 
 const main = async (): Promise<void> => {
   log.info('Initializing database...');
-  await AppDataSource.initialize();
-  await AppDataSource.runMigrations();
-  log.info('Database ready, migrations applied');
+  await initializeDatabase(log);
 
   const dbSettings = await getAllSettings();
   applySettingsOverrides(dbSettings);
@@ -147,6 +145,10 @@ const main = async (): Promise<void> => {
 };
 
 main().catch(err => {
+  if (err instanceof DatabaseConnectionError) {
+    process.exit(1);
+    return;
+  }
   log.fatal({ err }, 'Failed to start server');
   process.exit(1);
 });

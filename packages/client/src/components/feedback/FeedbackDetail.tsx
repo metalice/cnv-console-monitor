@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 import type { Feedback, FeedbackPriority, FeedbackStatus } from '@cnv-monitor/shared';
 import { timeAgo } from '@cnv-monitor/shared';
@@ -10,6 +11,10 @@ import {
   DescriptionListDescription,
   DescriptionListGroup,
   DescriptionListTerm,
+  EmptyState,
+  EmptyStateBody,
+  Flex,
+  FlexItem,
   FormSelect,
   FormSelectOption,
   Label,
@@ -17,17 +22,42 @@ import {
   TextArea,
   TextInput,
 } from '@patternfly/react-core';
-import { PlusCircleIcon } from '@patternfly/react-icons';
+import { OutlinedCommentsIcon, PlusCircleIcon } from '@patternfly/react-icons';
 
 import { useAuth } from '../../context/AuthContext';
 import { useRespondToFeedback, useUpdateFeedback } from '../../hooks/useFeedback';
+
+import {
+  FEEDBACK_PRIORITY_LABELS,
+  FEEDBACK_STATUS_LABELS,
+  feedbackCategoryLabel,
+  feedbackPriorityLabel,
+  feedbackStatusLabel,
+} from './feedbackLabels';
 
 type FeedbackDetailProps = {
   item: Feedback;
 };
 
-const STATUS_OPTIONS = ['new', 'acknowledged', 'resolved', 'closed'];
-const PRIORITY_OPTIONS = ['', 'low', 'medium', 'high', 'critical'];
+const STATUS_OPTIONS = Object.keys(FEEDBACK_STATUS_LABELS) as FeedbackStatus[];
+const PRIORITY_OPTIONS: (FeedbackPriority | '')[] = [
+  '',
+  ...(Object.keys(FEEDBACK_PRIORITY_LABELS) as FeedbackPriority[]),
+];
+
+const STATUS_COLORS: Record<string, 'blue' | 'green' | 'orange' | 'grey'> = {
+  acknowledged: 'blue',
+  closed: 'grey',
+  new: 'orange',
+  resolved: 'green',
+};
+
+const CATEGORY_COLORS: Record<string, 'red' | 'blue' | 'green' | 'grey'> = {
+  bug: 'red',
+  feature: 'blue',
+  general: 'grey',
+  improvement: 'green',
+};
 
 export const FeedbackDetail = ({ item }: FeedbackDetailProps) => {
   const { isAdmin } = useAuth();
@@ -72,6 +102,41 @@ export const FeedbackDetail = ({ item }: FeedbackDetailProps) => {
 
   return (
     <div className="app-feedback-detail">
+      <Flex
+        className="app-mb-md"
+        flexWrap={{ default: 'wrap' }}
+        spaceItems={{ default: 'spaceItemsSm' }}
+      >
+        <FlexItem>
+          <Label color={CATEGORY_COLORS[item.category] ?? 'grey'}>
+            {feedbackCategoryLabel(item.category)}
+          </Label>
+        </FlexItem>
+        <FlexItem>
+          <Label color={STATUS_COLORS[item.status] ?? 'grey'}>
+            {feedbackStatusLabel(item.status)}
+          </Label>
+        </FlexItem>
+        {item.priority && (
+          <FlexItem>
+            <Label
+              color={
+                item.priority === 'critical' ? 'red' : item.priority === 'high' ? 'orange' : 'grey'
+              }
+            >
+              {feedbackPriorityLabel(item.priority)}
+            </Label>
+          </FlexItem>
+        )}
+        {item.voteCount > 0 && (
+          <FlexItem>
+            <Label isCompact color="blue">
+              {item.voteCount} vote{item.voteCount === 1 ? '' : 's'}
+            </Label>
+          </FlexItem>
+        )}
+      </Flex>
+
       <DescriptionList isHorizontal>
         <DescriptionListGroup>
           <DescriptionListTerm>Submitted By</DescriptionListTerm>
@@ -79,7 +144,13 @@ export const FeedbackDetail = ({ item }: FeedbackDetailProps) => {
         </DescriptionListGroup>
         <DescriptionListGroup>
           <DescriptionListTerm>Page</DescriptionListTerm>
-          <DescriptionListDescription>{item.pageUrl}</DescriptionListDescription>
+          <DescriptionListDescription>
+            {item.pageUrl.startsWith('/') ? (
+              <Link to={item.pageUrl}>{item.pageUrl}</Link>
+            ) : (
+              item.pageUrl
+            )}
+          </DescriptionListDescription>
         </DescriptionListGroup>
         <DescriptionListGroup>
           <DescriptionListTerm>Created</DescriptionListTerm>
@@ -122,7 +193,9 @@ export const FeedbackDetail = ({ item }: FeedbackDetailProps) => {
             Screenshot
           </Content>
           <div className="app-feedback-screenshot-full">
-            <img alt="Feedback screenshot" src={item.screenshot} />
+            <a href={item.screenshot} rel="noreferrer" target="_blank">
+              <img alt="Feedback screenshot" src={item.screenshot} />
+            </a>
           </div>
         </>
       )}
@@ -138,7 +211,7 @@ export const FeedbackDetail = ({ item }: FeedbackDetailProps) => {
               onChange={handleStatusChange}
             >
               {STATUS_OPTIONS.map(opt => (
-                <FormSelectOption key={opt} label={opt} value={opt} />
+                <FormSelectOption key={opt} label={feedbackStatusLabel(opt)} value={opt} />
               ))}
             </FormSelect>
             <FormSelect
@@ -148,7 +221,11 @@ export const FeedbackDetail = ({ item }: FeedbackDetailProps) => {
               onChange={handlePriorityChange}
             >
               {PRIORITY_OPTIONS.map(opt => (
-                <FormSelectOption key={opt} label={opt || 'No priority'} value={opt} />
+                <FormSelectOption
+                  key={opt || 'none'}
+                  label={opt ? feedbackPriorityLabel(opt) : 'No priority'}
+                  value={opt}
+                />
               ))}
             </FormSelect>
           </div>
@@ -182,15 +259,32 @@ export const FeedbackDetail = ({ item }: FeedbackDetailProps) => {
 
       <div className="app-feedback-responses app-mt-lg">
         <Content component="h4">Responses ({item.responses.length})</Content>
-        {item.responses.map(resp => (
-          <div className="app-feedback-response" key={resp.id}>
-            <Content component="p">
-              <strong>{resp.authorName}</strong>{' '}
-              <span className="app-text-muted">{timeAgo(new Date(resp.createdAt).getTime())}</span>
-            </Content>
-            <Content component="p">{resp.message}</Content>
-          </div>
-        ))}
+        {item.responses.length === 0 ? (
+          <EmptyState
+            className="app-feedback-responses-empty"
+            headingLevel="h5"
+            icon={OutlinedCommentsIcon}
+            titleText="No responses yet"
+          >
+            <EmptyStateBody>
+              {isAdmin
+                ? 'Be the first to reply to this feedback.'
+                : 'Admins will respond here when they have an update.'}
+            </EmptyStateBody>
+          </EmptyState>
+        ) : (
+          item.responses.map(resp => (
+            <div className="app-feedback-response" key={resp.id}>
+              <Content component="p">
+                <strong>{resp.authorName}</strong>{' '}
+                <span className="app-text-muted">
+                  {timeAgo(new Date(resp.createdAt).getTime())}
+                </span>
+              </Content>
+              <Content component="p">{resp.message}</Content>
+            </div>
+          ))
+        )}
         {isAdmin && (
           <div className="app-feedback-respond-form app-mt-md">
             <TextArea

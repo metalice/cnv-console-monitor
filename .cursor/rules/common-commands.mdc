@@ -186,8 +186,9 @@ CI runs on push/PR to main:
 |-------|-----|
 | `MODULE_NOT_FOUND` | `npm install` at root |
 | shared types missing | `npm run build:shared` first |
-| Vite proxy 502 | Start server first: `npm run dev:server` |
-| SQLite errors | Check `DB_PATH` directory exists |
+| Vite proxy 502 / ECONNREFUSED on `/api/*` | Start server first: `npm run dev:server` (auto-starts local Postgres via Docker) |
+| PostgreSQL ECONNREFUSED | Run `npm run dev:db` or start Docker Postgres manually |
+| SQLite errors | Project uses PostgreSQL — set `DATABASE_URL` and start Postgres |
 | RP API 401 | Check `REPORTPORTAL_TOKEN` |
 
 ### Clean Reinstall

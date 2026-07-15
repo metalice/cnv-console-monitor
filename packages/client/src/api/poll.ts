@@ -94,6 +94,27 @@ export const resumePhase = (phaseName: string): Promise<{ success: boolean }> =>
 // Legacy compatibility
 export const triggerPollNow = (): Promise<{ success: boolean }> => apiPost('/poll/now', {});
 
+export const triggerFillHistory = (
+  lookbackDays?: number,
+): Promise<{
+  success: boolean;
+  lookbackDays: number;
+  lookbackHours: number;
+  clearData: boolean;
+}> => {
+  const query = lookbackDays && lookbackDays > 0 ? `?lookbackDays=${lookbackDays}` : '';
+  return apiFetch(`/poll/fill-history${query}`, { method: 'POST' });
+};
+
+type LaunchDbStats = {
+  days: number;
+  launches: number;
+  testItems: number;
+};
+
+export const fetchLaunchDbStats = (): Promise<LaunchDbStats> =>
+  apiFetch<LaunchDbStats>('/launches/stats');
+
 export type PollStatusLegacy = {
   active: boolean;
   phase: string;

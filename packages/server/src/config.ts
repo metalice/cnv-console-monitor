@@ -265,7 +265,22 @@ const SETTINGS_MAP = {
   },
 } satisfies Record<string, (settingValue: string) => void>;
 
+const resetJiraConfigToEnv = (): void => {
+  config.jira.url = process.env.JIRA_URL ?? '';
+  config.jira.email = process.env.JIRA_EMAIL ?? '';
+  config.jira.token = process.env.JIRA_TOKEN ?? '';
+  config.jira.issueType = process.env.JIRA_ISSUE_TYPE ?? 'Bug';
+  config.jira.projectKey = process.env.JIRA_PROJECT_KEY ?? 'CNV';
+  config.jira.projectKeys = parseProjectKeys(
+    process.env.JIRA_PROJECT_KEYS,
+    process.env.JIRA_PROJECT_KEY,
+  );
+  config.jira.enabled = Boolean(config.jira.url);
+};
+
 export const applySettingsOverrides = (dbSettings: Record<string, string>): void => {
+  resetJiraConfigToEnv();
+
   for (const [key, value] of Object.entries(dbSettings)) {
     if (!Object.hasOwn(SETTINGS_MAP, key)) {
       continue;

@@ -34,8 +34,8 @@ const DANGER_ACTIONS: Record<string, DangerAction> = {
     action: () => apiFetch('/poll/backfill', { method: 'POST' }),
     confirmWord: 'DELETE',
     description:
-      'This will delete all launches, test items, and trends. Settings and users are preserved.',
-    label: 'Clear All Data',
+      'This will delete all launches and test items, then re-fetch history using the configured History Range. Settings and users are preserved. To fill missing history without deleting, use Settings → Polling → Fill historical data instead.',
+    label: 'Wipe & Refetch All Data',
   },
   resetSettings: {
     action: () => apiFetch('/settings/reset', { method: 'POST' }),

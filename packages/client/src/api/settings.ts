@@ -44,7 +44,9 @@ export const testRpConnection = (payload?: RpTestPayload): Promise<RpTestRespons
 type JiraTestPayload = {
   url?: string;
   token?: string;
+  email?: string;
   projectKey?: string;
+  projectKeys?: string[];
 };
 
 export type JiraTestResponse = {

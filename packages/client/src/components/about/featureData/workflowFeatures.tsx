@@ -1,4 +1,11 @@
-import { BellIcon, BugIcon, CalendarAltIcon, FlagIcon } from '@patternfly/react-icons';
+import {
+  BellIcon,
+  BugIcon,
+  CalendarAltIcon,
+  ClipboardCheckIcon,
+  FlagIcon,
+  OutlinedCommentsIcon,
+} from '@patternfly/react-icons';
 
 import { type FeatureGroupProps } from '../FeatureCard';
 
@@ -43,7 +50,7 @@ export const TRIAGE_JIRA_GROUP: FeatureGroupProps = {
       ],
       description:
         'Monitor multiple Jira projects simultaneously. Configure projects in Settings, filter by project in the masthead, and generate team reports spanning components across different projects.',
-      path: '/settings',
+      path: '/settings?tab=integrations&sub=jira',
       title: 'Multi-Project Jira Support',
     },
   ],
@@ -70,8 +77,9 @@ export const RELEASES_GROUP: FeatureGroupProps = {
         'Blocking failures list',
         'Risk flags and traffic light indicators',
       ],
-      description: 'Assess version readiness with test results and blocking issues.',
-      path: '/releases',
+      description:
+        'Assess version readiness on the dedicated Readiness page, with blocking failures and risk indicators.',
+      path: '/readiness',
       title: 'Readiness & Blockers',
     },
     {
@@ -100,6 +108,40 @@ export const RELEASES_GROUP: FeatureGroupProps = {
   title: 'Releases',
 };
 
+export const TEAM_COLLABORATION_GROUP: FeatureGroupProps = {
+  features: [
+    {
+      capabilities: [
+        'Generate reports by component and date range',
+        'Draft, finalize, and send workflow',
+        'Team member management',
+        'Live poll progress while collecting data',
+      ],
+      description:
+        'Generate weekly team reports from Git activity, edit drafts, finalize, and send digests.',
+      icon: <ClipboardCheckIcon />,
+      path: '/report',
+      title: 'Team Report',
+    },
+    {
+      capabilities: [
+        'Status summary chips and searchable board',
+        'Deep-linkable filters and item detail (?id=, ?status=, ?category=)',
+        'Categorized feedback with priority and voting',
+        'Satisfaction follow-up after resolution',
+        'Admin responses and unread badge in the nav',
+      ],
+      description:
+        'Submit product feedback, browse and filter the board, vote on ideas, and track admin responses.',
+      icon: <OutlinedCommentsIcon />,
+      path: '/feedback',
+      title: 'Feedback',
+    },
+  ],
+  icon: <ClipboardCheckIcon />,
+  title: 'Team Collaboration',
+};
+
 export const NOTIFICATIONS_GROUP: FeatureGroupProps = {
   features: [
     {
@@ -109,10 +151,11 @@ export const NOTIFICATIONS_GROUP: FeatureGroupProps = {
         'Email distribution lists',
         'Per-component filtering',
         'Custom cron schedules with timezone',
+        'Preview Slack/email digests before sending',
       ],
       description: 'Create notification subscriptions with custom schedules and component filters.',
       icon: <BellIcon />,
-      path: '/settings',
+      path: '/settings?tab=notifications',
       title: 'Subscriptions',
     },
     {

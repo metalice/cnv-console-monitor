@@ -653,11 +653,12 @@ class PipelineManager {
       phases: {},
       runId: uuidv4(),
       startedAt: Date.now(),
-      trigger: options.clearData
-        ? 'backfill'
-        : options.lookbackHours <= 24
-          ? 'scheduled'
-          : 'manual',
+      trigger:
+        options.clearData || options.mode === 'full'
+          ? 'backfill'
+          : options.lookbackHours <= 24
+            ? 'scheduled'
+            : 'manual',
     };
 
     for (const name of this.phaseOrder) {
@@ -681,7 +682,7 @@ class PipelineManager {
     this.addLog(
       'pipeline',
       'info',
-      `Pipeline started (${options.clearData ? 'full' : 'incremental'}, ${options.lookbackHours}h lookback)`,
+      `Pipeline started (${options.clearData ? 'wipe+refetch' : options.mode === 'full' ? 'fill-history' : 'incremental'}, ${options.lookbackHours}h lookback)`,
     );
     this.emit();
     await this.persist();

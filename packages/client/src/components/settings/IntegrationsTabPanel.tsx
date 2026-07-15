@@ -10,7 +10,6 @@ import { JenkinsSettings } from './JenkinsSettings';
 import { JiraSettings } from './JiraSettings';
 import { JobInsightSettings } from './JobInsightSettings';
 import { LinksSettings } from './LinksSettings';
-import { PollingSettings } from './PollingSettings';
 import { ReportPortalSettings } from './ReportPortalSettings';
 import { SmartsheetSettings } from './SmartsheetSettings';
 import type { AlertMessage, SettingsSectionProps, TokenEditHandlers } from './types';
@@ -104,7 +103,6 @@ export const IntegrationsTabPanel = ({
   if (activeTab === 'email') {
     return <EmailServerSettings {...sectionProps} emailEnabled={emailEnabled} />;
   }
-  if (activeTab === 'polling') return <PollingSettings {...sectionProps} />;
   if (activeTab === 'links') return <LinksSettings {...sectionProps} />;
   if (activeTab === 'ai') return <AISettings />;
   if (activeTab === 'job-insight')

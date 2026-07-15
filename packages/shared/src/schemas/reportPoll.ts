@@ -12,7 +12,7 @@ export const ReportPollStepEnum = z.enum([
 ]);
 export type ReportPollStep = z.infer<typeof ReportPollStepEnum>;
 
-export const ReportPollStatusEnum = z.enum(['idle', 'running', 'completed', 'failed']);
+export const ReportPollStatusEnum = z.enum(['idle', 'running', 'completed', 'failed', 'cancelled']);
 export type ReportPollStatusValue = z.infer<typeof ReportPollStatusEnum>;
 
 export const ReportPollLogSchema = z.object({

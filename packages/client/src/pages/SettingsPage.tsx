@@ -10,6 +10,7 @@ import {
   KeyIcon,
   ListIcon,
   SearchIcon,
+  SyncAltIcon,
   UsersIcon,
 } from '@patternfly/react-icons';
 
@@ -21,6 +22,7 @@ import { IntegrationsSection } from '../components/settings/IntegrationsCard';
 import { NotificationPreview } from '../components/settings/NotificationPreview';
 import { NotificationSubscriptions } from '../components/settings/NotificationSubscriptions';
 import { PersonalTokensSection } from '../components/settings/PersonalTokensSection';
+import { PollingSettings } from '../components/settings/PollingSettings';
 import { ReportRepoSettings } from '../components/settings/ReportRepoSettings';
 import { RepositoryMappingSection } from '../components/settings/RepositoryMappingSection';
 import { SystemStatusBanner } from '../components/settings/SystemStatusBanner';
@@ -73,7 +75,6 @@ const SETTINGS_TABS: SettingsTab[] = [
       'gitlab',
       'email',
       'smtp',
-      'polling',
       'links',
       'ai',
       'job insight',
@@ -84,6 +85,24 @@ const SETTINGS_TABS: SettingsTab[] = [
       'connection',
     ],
     label: 'Integrations',
+  },
+  {
+    description: 'Poll schedule and history fill',
+    icon: <SyncAltIcon />,
+    key: 'polling',
+    keywords: [
+      'polling',
+      'poll',
+      'schedule',
+      'lookback',
+      'history',
+      'fill',
+      'backfill',
+      'pipeline',
+      'sync',
+      'fetch',
+    ],
+    label: 'Polling',
   },
   {
     description: 'GitHub, GitLab repos for reports',
@@ -202,6 +221,8 @@ export const SettingsPage = () => {
   const jenkinsEnabled = Boolean(val('jenkins.user') && val('jenkins.token'));
   const smartsheetEnabled = Boolean(val('smartsheet.token'));
   const gitEnabled = Boolean(val('gitlab.token') || val('github.token'));
+  const jiraEnabled = Boolean(val('jira.url') && val('jira.token'));
+  const jobInsightEnabled = Boolean(val('jobInsight.apiKey'));
 
   const allTabs = SETTINGS_TABS.filter(tab => !tab.adminOnly || isAdmin);
   const isTabVisible = (key: string) => visibleTabs.some(tab => tab.key === key);
@@ -240,11 +261,12 @@ export const SettingsPage = () => {
               gitEnabled={gitEnabled}
               issueTypeSelectOptions={issueTypeSelectOptions}
               jenkinsEnabled={jenkinsEnabled}
-              jiraEnabled={sys.jiraEnabled}
+              jiraEnabled={jiraEnabled}
               jiraProjectSelectOptions={jiraProjectSelectOptions}
               jiraTest={jiraTest}
               jiraTestMsg={jiraTestMsg}
               jiraTokenDirty={jiraTokenDirty}
+              jobInsightEnabled={jobInsightEnabled}
               rpEnabled={rpEnabled}
               rpProjectOptions={rpProjectOptions}
               rpTest={rpTest}
@@ -257,6 +279,19 @@ export const SettingsPage = () => {
               smartsheetEnabled={smartsheetEnabled}
               tokenHandlers={tokenHandlers}
             />
+          </>
+        );
+      case 'polling':
+        return (
+          <>
+            <Content className="app-mb-md" component="h2">
+              Polling
+            </Content>
+            <Content className="app-text-muted app-mb-lg" component="p">
+              Control how often data is synced from ReportPortal and fill historical data when the
+              database coverage is incomplete.
+            </Content>
+            <PollingSettings {...sectionProps} />
           </>
         );
       case 'team-report':
@@ -351,8 +386,12 @@ export const SettingsPage = () => {
         <Content component="h1">Settings</Content>
       </PageSection>
 
-      {isAdmin && hasChanges() && (
-        <UnsavedChangesBar isSaving={saveMutation.isPending} onSave={saveAll} />
+      {isAdmin && (
+        <UnsavedChangesBar
+          isSaving={saveMutation.isPending}
+          isVisible={hasChanges()}
+          onSave={saveAll}
+        />
       )}
 
       {saveMessage && (
@@ -361,9 +400,9 @@ export const SettingsPage = () => {
         </PageSection>
       )}
 
-      <SystemStatusBanner uptime={sys.uptime} />
+      <SystemStatusBanner settingsVal={val} uptime={sys.uptime} />
 
-      <PageSection isFilled>
+      <PageSection>
         <div className="app-settings-layout">
           <nav className="app-settings-sidebar">
             <div className="app-settings-search">

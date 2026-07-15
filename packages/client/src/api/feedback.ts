@@ -4,6 +4,7 @@ import type {
   Feedback,
   FeedbackListResponse,
   FeedbackResponseEntry,
+  FeedbackStats,
   UpdateFeedbackRequest,
 } from '@cnv-monitor/shared';
 
@@ -17,6 +18,7 @@ export const fetchFeedbackList = (params?: {
   limit?: number;
   page?: number;
   priority?: string;
+  q?: string;
   sort?: string;
   status?: string;
 }): Promise<FeedbackListResponse> => {
@@ -24,6 +26,7 @@ export const fetchFeedbackList = (params?: {
   if (params?.category) search.set('category', params.category);
   if (params?.status) search.set('status', params.status);
   if (params?.priority) search.set('priority', params.priority);
+  if (params?.q) search.set('q', params.q);
   if (params?.sort) search.set('sort', params.sort);
   if (params?.page) search.set('page', String(params.page));
   if (params?.limit) search.set('limit', String(params.limit));
@@ -80,3 +83,5 @@ export const exportFeedbackCsv = async (): Promise<void> => {
   link.click();
   URL.revokeObjectURL(downloadUrl);
 };
+
+export const fetchFeedbackStats = (): Promise<FeedbackStats> => apiFetch('/feedback/stats');

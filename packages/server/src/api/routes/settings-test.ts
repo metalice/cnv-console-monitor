@@ -18,6 +18,38 @@ const stripTrailingSlashes = (url: string): string => {
   return cleaned;
 };
 
+const parseJiraProjectKeysJson = (raw: string): string[] => {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.every((item): item is string => typeof item === 'string')) {
+      return parsed.map(item => item.trim()).filter(Boolean);
+    }
+  } catch {
+    return raw
+      .split(',')
+      .map(segment => segment.trim())
+      .filter(Boolean);
+  }
+  return [];
+};
+
+const buildJiraConnectionMessage = (
+  connectedProjects: { key: string; name: string }[],
+  availableProjectCount: number,
+): string => {
+  if (connectedProjects.length === 1) {
+    const project = connectedProjects[0];
+    return `Connected to project ${project.name} (${project.key}).`;
+  }
+  if (connectedProjects.length > 1) {
+    const projectList = connectedProjects
+      .map(project => `${project.name} (${project.key})`)
+      .join(', ');
+    return `Connected to ${connectedProjects.length} projects: ${projectList}.`;
+  }
+  return `Connected to Jira. ${availableProjectCount} projects available.`;
+};
+
 router.post('/test-rp', requireAdmin, async (req: Request, res: Response) => {
   try {
     const payload = (req.body || {}) as { url?: string; project?: string; token?: string };
@@ -108,6 +140,7 @@ router.post('/test-jira', requireAdmin, async (req: Request, res: Response) => {
     token?: string;
     email?: string;
     projectKey?: string;
+    projectKeys?: string[];
   };
   const dbSettings = await getAllSettings();
   const resolve = (key: string, fallback: string) =>
@@ -118,7 +151,31 @@ router.post('/test-jira', requireAdmin, async (req: Request, res: Response) => {
   const jiraUrl = stripTrailingSlashes(resolve('url', config.jira.url));
   const jiraToken = resolve('token', config.jira.token);
   const jiraEmail = resolve('email', config.jira.email);
-  const jiraProject = resolve('projectKey', config.jira.projectKey);
+  const resolveProjectKeys = (): string[] => {
+    if (Array.isArray(payload.projectKeys) && payload.projectKeys.length > 0) {
+      return payload.projectKeys
+        .filter((item): item is string => typeof item === 'string')
+        .map(item => item.trim())
+        .filter(Boolean);
+    }
+
+    const dbProjectKeys = dbSettings['jira.projectKeys'];
+    if (dbProjectKeys) {
+      const fromDb = parseJiraProjectKeysJson(dbProjectKeys);
+      if (fromDb.length > 0) {
+        return fromDb;
+      }
+    }
+
+    if (config.jira.projectKeys.length > 0) {
+      return config.jira.projectKeys;
+    }
+
+    const jiraProject = resolve('projectKey', config.jira.projectKey);
+    return jiraProject ? [jiraProject] : [];
+  };
+  const jiraProjectKeys = resolveProjectKeys();
+  const primaryProjectKey = jiraProjectKeys[0] ?? resolve('projectKey', config.jira.projectKey);
 
   if (!jiraUrl || !jiraToken) {
     res.status(400).json({
@@ -128,19 +185,36 @@ router.post('/test-jira', requireAdmin, async (req: Request, res: Response) => {
     });
     return;
   }
+  if (!jiraEmail) {
+    res.status(400).json({
+      error: 'Jira email is required for API token authentication.',
+      message: 'Jira email is required for API token authentication.',
+      success: false,
+    });
+    return;
+  }
   try {
     const { createJiraClient } = await import('../../clients/jira-auth');
     const client = createJiraClient({ email: jiraEmail, token: jiraToken, url: jiraUrl });
     await client.get('/myself');
-    const projectResponse = jiraProject
-      ? await client.get<{ key: string; name: string }>(`/project/${jiraProject}`)
-      : null;
+
+    const connectedProjects =
+      jiraProjectKeys.length > 0
+        ? await Promise.all(
+            jiraProjectKeys.map(async projectKey => {
+              const response = await client.get<{ key: string; name: string }>(
+                `/project/${projectKey}`,
+              );
+              return response.data;
+            }),
+          )
+        : [];
 
     const [projectsRes, issueTypeRes, componentRes] = await Promise.allSettled([
       client.get('/project'),
       client.get('/issuetype'),
-      jiraProject
-        ? client.get(`/project/${jiraProject}/components`)
+      primaryProjectKey
+        ? client.get(`/project/${primaryProjectKey}/components`)
         : Promise.resolve({ data: [] }),
     ]);
 
@@ -165,9 +239,7 @@ router.post('/test-jira', requireAdmin, async (req: Request, res: Response) => {
             .toSorted((left, right) => left.localeCompare(right))
         : [];
 
-    const message = projectResponse
-      ? `Connected to project ${projectResponse.data.name} (${projectResponse.data.key}).`
-      : `Connected to Jira. ${projects.length} projects available.`;
+    const message = buildJiraConnectionMessage(connectedProjects, projects.length);
 
     res.json({ components, issueTypes, message, projects, success: true });
   } catch (err) {

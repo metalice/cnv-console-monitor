@@ -13,12 +13,69 @@ const router = Router();
 router.use(settingsTestRouter);
 router.use(settingsMetaRouter);
 
+const maskToken = (val: string): string => (val ? `••••${val.substring(val.length - 4)}` : '');
+
+const isJiraConfigured = (db: Record<string, string>): boolean =>
+  Boolean((Object.hasOwn(db, 'jira.url') ? db['jira.url'] : undefined) || process.env.JIRA_URL);
+
+const dbValue = (db: Record<string, string>, key: string): string | undefined =>
+  Object.hasOwn(db, key) ? db[key] : undefined;
+
+const buildJiraDisplayValues = (db: Record<string, string>): Record<string, string> => {
+  if (!isJiraConfigured(db)) {
+    return {
+      'jira.component': '',
+      'jira.email': '',
+      'jira.issueType': '',
+      'jira.projectKey': '',
+      'jira.projectKeys': '[]',
+      'jira.token': '',
+      'jira.url': '',
+    };
+  }
+
+  const projectKeysRaw = dbValue(db, 'jira.projectKeys') ?? process.env.JIRA_PROJECT_KEYS;
+  let projectKeys = JSON.stringify([
+    dbValue(db, 'jira.projectKey') ?? process.env.JIRA_PROJECT_KEY ?? 'CNV',
+  ]);
+  if (projectKeysRaw) {
+    try {
+      const parsed: unknown = JSON.parse(projectKeysRaw);
+      if (
+        Array.isArray(parsed) &&
+        parsed.every((item): item is string => typeof item === 'string')
+      ) {
+        projectKeys = JSON.stringify(parsed);
+      }
+    } catch {
+      projectKeys = JSON.stringify(
+        projectKeysRaw
+          .split(',')
+          .map(segment => segment.trim())
+          .filter(Boolean),
+      );
+    }
+  }
+
+  const token = dbValue(db, 'jira.token') ?? process.env.JIRA_TOKEN ?? '';
+
+  return {
+    'jira.component': dbValue(db, 'jira.component') ?? '',
+    'jira.email': dbValue(db, 'jira.email') ?? process.env.JIRA_EMAIL ?? '',
+    'jira.issueType': dbValue(db, 'jira.issueType') ?? process.env.JIRA_ISSUE_TYPE ?? 'Bug',
+    'jira.projectKey': dbValue(db, 'jira.projectKey') ?? process.env.JIRA_PROJECT_KEY ?? 'CNV',
+    'jira.projectKeys': projectKeys,
+    'jira.token': maskToken(token),
+    'jira.url': dbValue(db, 'jira.url') ?? process.env.JIRA_URL ?? '',
+  };
+};
+
 router.get('/', requireAdmin, async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const dbSettings = await getAllSettings();
+    applySettingsOverrides(dbSettings);
 
     const editableSettings: Record<string, { value: string; source: 'db' | 'env' }> = {};
-    const maskToken = (val: string) => (val ? `••••${val.substring(val.length - 4)}` : '');
 
     const configValues: Record<string, string> = {
       'dashboard.url': config.dashboard.url,
@@ -30,13 +87,7 @@ router.get('/', requireAdmin, async (_req: Request, res: Response, next: NextFun
       'feedback.adminEmail': config.feedback.adminEmail,
       'jenkins.token': maskToken(config.jenkins.token),
       'jenkins.user': config.jenkins.user,
-      'jira.component': dbSettings['jira.component'] || '',
-      'jira.email': config.jira.email,
-      'jira.issueType': config.jira.issueType,
-      'jira.projectKey': config.jira.projectKey,
-      'jira.projectKeys': JSON.stringify(config.jira.projectKeys),
-      'jira.token': maskToken(config.jira.token),
-      'jira.url': config.jira.url,
+      ...buildJiraDisplayValues(dbSettings),
       'polarion.url': config.polarion.url,
       'reportportal.project': config.reportportal.project,
       'reportportal.token': maskToken(config.reportportal.token),
@@ -66,7 +117,7 @@ router.get('/', requireAdmin, async (_req: Request, res: Response, next: NextFun
       system: {
         authEnabled: config.auth.enabled,
         emailEnabled: config.email.enabled,
-        jiraEnabled: config.jira.enabled,
+        jiraEnabled: isJiraConfigured(dbSettings),
         lastPollAt,
         reportportalProject: config.reportportal.project,
         reportportalUrl: config.reportportal.url,
