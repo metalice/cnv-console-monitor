@@ -94,7 +94,7 @@ router.get('/launch-names', async (_req: Request, res: Response) => {
 
 router.get('/jira-meta', async (req: Request, res: Response) => {
   if (!config.jira.enabled) {
-    res.json({ components: [], issueTypes: [], projects: [] });
+    res.json({ components: [], errors: [], issueTypes: [], projects: [] });
     return;
   }
   const projectKey = (req.query.project as string) || config.jira.projectKey;
@@ -106,32 +106,68 @@ router.get('/jira-meta', async (req: Request, res: Response) => {
       client.get(`/project/${projectKey}/components`),
     ]);
 
-    const projects =
-      projectsRes.status === 'fulfilled'
-        ? (projectsRes.value.data as { key: string; name: string }[])
-            .map(proj => ({ key: proj.key, name: proj.name }))
-            .sort((first, second) => first.key.localeCompare(second.key))
-        : [{ key: config.jira.projectKey, name: config.jira.projectKey }];
-    const issueTypes =
-      issueTypeRes.status === 'fulfilled'
-        ? (issueTypeRes.value.data as { name: string }[])
-            .map(type => type.name)
-            .filter(name => !name.toLowerCase().includes('sub-task'))
-        : ['Bug', 'Task', 'Story'];
-    const components =
-      componentRes.status === 'fulfilled'
-        ? (componentRes.value.data as { name: string }[])
-            .map(comp => comp.name)
-            .toSorted((left, right) => left.localeCompare(right))
-        : [];
+    const errors: string[] = [];
 
-    res.json({ components, issueTypes, projects });
+    let projects: { key: string; name: string }[] = [];
+    if (projectsRes.status === 'fulfilled') {
+      const raw = projectsRes.value.data as { key: string; name: string }[];
+      projects = raw.map(proj => ({ key: proj.key, name: proj.name }));
+      if (projects.length === 0) {
+        errors.push(
+          'Jira returned 0 projects. The service account may lack "Browse Projects" permission.',
+        );
+      }
+    } else {
+      const reason = projectsRes.reason as { response?: { status?: number }; message?: string };
+      const status = reason.response?.status;
+      if (status === 403) {
+        errors.push(
+          'Jira denied access to list projects (403 Forbidden). Grant "Browse Projects" to the service account, or add project keys manually below.',
+        );
+      } else if (status === 401) {
+        errors.push('Jira authentication failed (401). Check your email and API token.');
+      } else {
+        errors.push(
+          `Failed to fetch Jira projects: ${reason.message ?? `HTTP ${status ?? 'unknown'}`}. Add project keys manually below.`,
+        );
+      }
+    }
+    projects.sort((first, second) => first.key.localeCompare(second.key));
+
+    let issueTypes: string[] = [];
+    if (issueTypeRes.status === 'fulfilled') {
+      issueTypes = (issueTypeRes.value.data as { name: string }[])
+        .map(type => type.name)
+        .filter(name => !name.toLowerCase().includes('sub-task'));
+    } else {
+      issueTypes = ['Bug', 'Task', 'Story'];
+      errors.push('Could not fetch issue types from Jira. Using defaults.');
+    }
+
+    let components: string[] = [];
+    if (componentRes.status === 'fulfilled') {
+      components = (componentRes.value.data as { name: string }[])
+        .map(comp => comp.name)
+        .toSorted((left, right) => left.localeCompare(right));
+    } else {
+      const reason = componentRes.reason as { response?: { status?: number } };
+      const status = reason.response?.status;
+      if (status === 404) {
+        errors.push(`Project "${projectKey}" not found in Jira. Verify the project key exists.`);
+      } else if (status === 403) {
+        errors.push(`No permission to read components for project "${projectKey}".`);
+      }
+    }
+
+    res.json({ components, errors, issueTypes, projects });
   } catch (err) {
     log.warn({ err }, 'Failed to fetch Jira metadata');
+    const message = err instanceof Error ? err.message : 'Unknown error';
     res.json({
       components: [],
+      errors: [`Jira metadata request failed: ${message}`],
       issueTypes: ['Bug'],
-      projects: [{ key: config.jira.projectKey, name: config.jira.projectKey }],
+      projects: [],
     });
   }
 });

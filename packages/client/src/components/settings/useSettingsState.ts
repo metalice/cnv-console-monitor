@@ -209,7 +209,7 @@ export const useSettingsState = () => {
     rpProjects,
     val('reportportal.project'),
   );
-  const { issueTypeSelectOptions, jiraProjectSelectOptions } = resolveJiraMeta(
+  const { issueTypeSelectOptions, jiraMetaErrors, jiraProjectSelectOptions } = resolveJiraMeta(
     jiraMeta,
     jiraMetaDraft,
     jiraMetaOverride,
@@ -225,6 +225,7 @@ export const useSettingsState = () => {
     isAdmin,
     isLoading,
     issueTypeSelectOptions,
+    jiraMetaErrors,
     jiraProjectSelectOptions,
     jiraTest,
     jiraTestMsg,

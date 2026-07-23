@@ -21,6 +21,7 @@ type IntegrationsTabPanelProps = {
   rpProjectOptions: string[];
   rpTestMsg: AlertMessage | null;
   rpTest: UseMutationResult<unknown, Error, void>;
+  jiraMetaErrors: string[];
   jiraProjectSelectOptions: SearchableSelectOption[];
   issueTypeSelectOptions: SearchableSelectOption[];
   jiraTestMsg: AlertMessage | null;
@@ -38,6 +39,7 @@ export const IntegrationsTabPanel = ({
   emailEnabled,
   issueTypeSelectOptions,
   jiraEnabled,
+  jiraMetaErrors,
   jiraProjectSelectOptions,
   jiraTest,
   jiraTestMsg,
@@ -89,6 +91,7 @@ export const IntegrationsTabPanel = ({
         isTestPending={jiraTest.isPending}
         issueTypeSelectOptions={issueTypeSelectOptions}
         jiraEnabled={jiraEnabled}
+        jiraMetaErrors={jiraMetaErrors}
         jiraProjectSelectOptions={jiraProjectSelectOptions}
         jiraTestMsg={jiraTestMsg}
         onTestConnection={handleJiraTest}

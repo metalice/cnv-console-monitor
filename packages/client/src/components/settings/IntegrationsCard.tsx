@@ -17,6 +17,7 @@ type IntegrationsCardProps = {
   issueTypeSelectOptions: SearchableSelectOption[];
   jenkinsEnabled: boolean;
   jiraEnabled: boolean;
+  jiraMetaErrors: string[];
   jiraProjectSelectOptions: SearchableSelectOption[];
   jiraTest: UseMutationResult<unknown, Error, void>;
   jiraTestMsg: AlertMessage | null;

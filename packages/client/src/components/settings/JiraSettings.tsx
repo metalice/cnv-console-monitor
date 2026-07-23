@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 
 import {
   Alert,
@@ -9,10 +9,12 @@ import {
   Form,
   FormGroup,
   FormHelperText,
+  Label,
+  LabelGroup,
   TextInput,
 } from '@patternfly/react-core';
+import { PlusCircleIcon } from '@patternfly/react-icons';
 
-import { SearchableMultiSelect } from '../common/SearchableMultiSelect';
 import { SearchableSelect, type SearchableSelectOption } from '../common/SearchableSelect';
 
 import type { AlertMessage, SettingsSectionProps, TokenEditHandlers } from './types';
@@ -20,6 +22,7 @@ import type { AlertMessage, SettingsSectionProps, TokenEditHandlers } from './ty
 type JiraSettingsProps = SettingsSectionProps &
   TokenEditHandlers & {
     jiraEnabled: boolean;
+    jiraMetaErrors: string[];
     jiraProjectSelectOptions: SearchableSelectOption[];
     issueTypeSelectOptions: SearchableSelectOption[];
     jiraTestMsg: AlertMessage | null;
@@ -33,6 +36,7 @@ export const JiraSettings = ({
   endTokenEdit,
   issueTypeSelectOptions,
   isTestPending,
+  jiraMetaErrors,
   jiraProjectSelectOptions,
   jiraTestMsg,
   onTestConnection,
@@ -42,34 +46,57 @@ export const JiraSettings = ({
   tokenEditing,
   val,
 }: JiraSettingsProps) => {
-  const projectOptions = useMemo(
-    () => jiraProjectSelectOptions.map(opt => opt.value),
-    [jiraProjectSelectOptions],
-  );
+  const [newProjectKey, setNewProjectKey] = useState('');
 
   const selectedProjects = useMemo(() => {
     const raw = val('jira.projectKeys');
     try {
       const parsed: unknown = JSON.parse(raw || '[]');
       if (Array.isArray(parsed)) {
-        return new Set(parsed.filter((item): item is string => typeof item === 'string'));
+        return parsed.filter((item): item is string => typeof item === 'string');
       }
     } catch {
       /* Ignore parse errors */
     }
     const singleKey = val('jira.projectKey');
-    return singleKey ? new Set([singleKey]) : new Set<string>();
+    return singleKey ? [singleKey] : [];
   }, [val]);
 
-  const handleProjectsChange = useCallback(
-    (selected: Set<string>) => {
-      const keys = [...selected];
+  const suggestedKeys = useMemo(
+    () => jiraProjectSelectOptions.map(opt => opt.value),
+    [jiraProjectSelectOptions],
+  );
+
+  const persistProjects = useCallback(
+    (keys: string[]) => {
       set('jira.projectKeys', JSON.stringify(keys));
       if (keys.length > 0) {
         set('jira.projectKey', keys[0]);
       }
     },
     [set],
+  );
+
+  const handleAddProject = useCallback(() => {
+    const key = newProjectKey.trim().toUpperCase();
+    if (!key || selectedProjects.includes(key)) return;
+    persistProjects([...selectedProjects, key]);
+    setNewProjectKey('');
+  }, [newProjectKey, selectedProjects, persistProjects]);
+
+  const handleRemoveProject = useCallback(
+    (key: string) => {
+      persistProjects(selectedProjects.filter(existing => existing !== key));
+    },
+    [selectedProjects, persistProjects],
+  );
+
+  const handleSelectSuggested = useCallback(
+    (key: string) => {
+      if (selectedProjects.includes(key)) return;
+      persistProjects([...selectedProjects, key]);
+    },
+    [selectedProjects, persistProjects],
   );
 
   return (
@@ -137,16 +164,88 @@ export const JiraSettings = ({
           )}
         </FormGroup>
         <FormGroup fieldId="jira-projects" label="Projects">
-          <SearchableMultiSelect
-            id="jira-projects"
-            isDisabled={adminOnly}
-            options={projectOptions}
-            placeholder="Select projects"
-            selected={selectedProjects}
-            onChange={handleProjectsChange}
-          />
+          {jiraMetaErrors.length > 0 && (
+            <Alert
+              isInline
+              isPlain
+              className="app-mb-sm"
+              title="Could not auto-discover Jira projects"
+              variant="warning"
+            >
+              {jiraMetaErrors.map(err => (
+                <Content component="p" key={err}>
+                  {err}
+                </Content>
+              ))}
+            </Alert>
+          )}
+          {selectedProjects.length > 0 && (
+            <LabelGroup categoryName="Active" className="app-mb-sm">
+              {selectedProjects.map((key, idx) => (
+                <Label
+                  color={idx === 0 ? 'blue' : 'grey'}
+                  key={key}
+                  onClose={adminOnly ? undefined : () => handleRemoveProject(key)}
+                >
+                  {key}
+                  {idx === 0 && ' (primary)'}
+                </Label>
+              ))}
+            </LabelGroup>
+          )}
+          <Flex
+            alignItems={{ default: 'alignItemsFlexEnd' }}
+            spaceItems={{ default: 'spaceItemsSm' }}
+          >
+            <FlexItem className="app-flex-1">
+              <TextInput
+                id="jira-projects"
+                isDisabled={adminOnly}
+                placeholder="Type a project key (e.g. CNV)"
+                value={newProjectKey}
+                onChange={(_e, value) => setNewProjectKey(value.toUpperCase())}
+                onKeyDown={e => e.key === 'Enter' && handleAddProject()}
+              />
+            </FlexItem>
+            <FlexItem>
+              <Button
+                icon={<PlusCircleIcon />}
+                isDisabled={adminOnly || !newProjectKey.trim()}
+                size="sm"
+                variant="secondary"
+                onClick={handleAddProject}
+              >
+                Add
+              </Button>
+            </FlexItem>
+          </Flex>
+          {suggestedKeys.length > 0 && (
+            <Flex
+              className="app-mt-xs"
+              flexWrap={{ default: 'wrap' }}
+              spaceItems={{ default: 'spaceItemsXs' }}
+            >
+              {suggestedKeys
+                .filter(key => !selectedProjects.includes(key))
+                .slice(0, 10)
+                .map(key => (
+                  <FlexItem key={key}>
+                    <Button
+                      icon={<PlusCircleIcon />}
+                      isDisabled={adminOnly}
+                      size="sm"
+                      variant="link"
+                      onClick={() => handleSelectSuggested(key)}
+                    >
+                      {key}
+                    </Button>
+                  </FlexItem>
+                ))}
+            </Flex>
+          )}
           <FormHelperText>
-            Select one or more Jira projects to monitor. The first project is the primary.
+            Add Jira project keys to monitor. The first is primary. Type and press Enter or click
+            Add.
           </FormHelperText>
         </FormGroup>
         <FormGroup fieldId="jira-type" label="Issue Type">

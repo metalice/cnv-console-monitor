@@ -163,6 +163,7 @@ export const SettingsPage = () => {
     isAdmin,
     isLoading,
     issueTypeSelectOptions,
+    jiraMetaErrors,
     jiraProjectSelectOptions,
     jiraTest,
     jiraTestMsg,
@@ -262,6 +263,7 @@ export const SettingsPage = () => {
               issueTypeSelectOptions={issueTypeSelectOptions}
               jenkinsEnabled={jenkinsEnabled}
               jiraEnabled={jiraEnabled}
+              jiraMetaErrors={jiraMetaErrors}
               jiraProjectSelectOptions={jiraProjectSelectOptions}
               jiraTest={jiraTest}
               jiraTestMsg={jiraTestMsg}
