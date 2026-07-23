@@ -4,6 +4,7 @@ import type { SearchableSelectOption } from '../common/SearchableSelect';
 import { toOptions } from './types';
 
 type JiraMetaResolved = {
+  jiraMetaErrors: string[];
   jiraProjectSelectOptions: SearchableSelectOption[];
   issueTypeSelectOptions: SearchableSelectOption[];
 };
@@ -51,7 +52,9 @@ export const resolveJiraMeta = (
     : ['Bug', 'Task', 'Story'];
   const issueTypeSelectOptions = toOptions(issueTypeOptions);
 
-  return { issueTypeSelectOptions, jiraProjectSelectOptions };
+  const jiraMetaErrors: string[] = jiraMeta?.errors ?? [];
+
+  return { issueTypeSelectOptions, jiraMetaErrors, jiraProjectSelectOptions };
 };
 
 export const resolveRpProjectOptions = (

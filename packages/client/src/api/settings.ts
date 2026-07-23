@@ -16,6 +16,7 @@ export type JiraMeta = {
   projects: { key: string; name: string }[];
   issueTypes: string[];
   components: string[];
+  errors?: string[];
 };
 
 export const fetchJiraMeta = (project?: string): Promise<JiraMeta> => {
