@@ -140,7 +140,7 @@ export const createIssue = async (params: {
   const fields: Record<string, unknown> = {
     description: params.description,
     issuetype: { name: config.jira.issueType },
-    project: { key: params.projectKey || config.jira.projectKey },
+    project: { key: params.projectKey || config.jira.primaryProjectKey },
     summary: params.summary,
   };
 
@@ -378,7 +378,7 @@ export const createIssueWithToken = async (
   const fields: Record<string, unknown> = {
     description: params.description,
     issuetype: { name: config.jira.issueType },
-    project: { key: params.projectKey || config.jira.projectKey },
+    project: { key: params.projectKey || config.jira.primaryProjectKey },
     summary: params.summary,
   };
 

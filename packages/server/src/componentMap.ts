@@ -62,7 +62,7 @@ export const fetchJiraComponents = async (): Promise<string[]> => {
   }
   try {
     const client = createJiraClient();
-    const response = await client.get(`/project/${config.jira.projectKey}/components`);
+    const response = await client.get(`/project/${config.jira.primaryProjectKey}/components`);
     return (response.data as { name: string }[])
       .map(comp => comp.name)
       .toSorted((nameA, nameB) => nameA.localeCompare(nameB));

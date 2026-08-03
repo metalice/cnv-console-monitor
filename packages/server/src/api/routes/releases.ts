@@ -565,7 +565,7 @@ router.get('/:version/sub-versions', async (req: Request, res: Response, next: N
     const version = (req.params.version as string).replace('cnv-', '');
     const client = createJiraClient();
     const versionsRes = await client.get<{ name: string; released: boolean }[]>(
-      `/project/${config.jira.projectKey}/versions`,
+      `/project/${config.jira.primaryProjectKey}/versions`,
     );
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive: runtime data from Jira API
     const allVersions = versionsRes.data || [];
@@ -1446,7 +1446,7 @@ const runChangelogJob = async (
         if (epicKeys.has(issue.key as string) && issue.epicChildren) {
           const childrenText = issue.epicChildren as string;
           // eslint-disable-next-line security/detect-non-literal-regexp -- pattern from validated config, not user input
-          const issueKeyPattern = new RegExp(`\\b${config.jira.projectKey}-\\d+\\b`, 'g');
+          const issueKeyPattern = new RegExp(`\\b${config.jira.primaryProjectKey}-\\d+\\b`, 'g');
           for (const match of childrenText.matchAll(issueKeyPattern)) {
             epicChildKeys.add(match[0]);
           }
@@ -1458,7 +1458,9 @@ const runChangelogJob = async (
           const parent = issue.parent as string;
           if (parent) {
             // eslint-disable-next-line security/detect-non-literal-regexp -- pattern from validated config, not user input
-            const parentIssueKeyPattern = new RegExp(`\\b(${config.jira.projectKey}-\\d+)\\b`);
+            const parentIssueKeyPattern = new RegExp(
+              `\\b(${config.jira.primaryProjectKey}-\\d+)\\b`,
+            );
             const parentKeyMatch = parentIssueKeyPattern.exec(parent);
             // eslint-disable-next-line max-depth
             if (parentKeyMatch && epicKeys.has(parentKeyMatch[1])) {

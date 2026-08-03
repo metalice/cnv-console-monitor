@@ -52,23 +52,23 @@ export const useSettingsState = () => {
     data?.settings[key] !== undefined && draft[key] !== data.settings[key].value;
   const hasChanges = (): boolean => (data ? Object.keys(draft).some(k => isDirty(k)) : false);
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive: runtime data
-  const jiraProject = draft['jira.projectKey'] ?? data?.settings['jira.projectKey']?.value ?? '';
+  const jiraProject = parseJiraProjectKeys(val)[0] ?? '';
+  const jiraConfigured = Boolean(val('jira.url') && val('jira.token'));
   const jiraTokenDirty = isDirty('jira.token') || tokenEditing['jira.token'];
   const prevJiraProjectRef = useRef('');
 
   const { data: jiraMeta } = useQuery({
-    enabled: Boolean(jiraProject) && !jiraTokenDirty,
-    queryFn: () => fetchJiraMeta(jiraProject),
+    enabled: jiraConfigured && !jiraTokenDirty,
+    queryFn: () => fetchJiraMeta(jiraProject || undefined),
     queryKey: ['jiraMeta', jiraProject],
     staleTime: 5 * 60 * 1000,
   });
   const { data: jiraMetaDraft } = useQuery({
-    enabled: jiraTestMode && jiraTokenDirty && Boolean(jiraProject) && Boolean(val('jira.token')),
+    enabled: jiraTestMode && jiraTokenDirty && jiraConfigured,
     queryFn: () =>
       testJiraConnection({
         email: val('jira.email'),
-        projectKey: jiraProject,
+        projectKey: jiraProject || undefined,
         projectKeys: parseJiraProjectKeys(val),
         token: val('jira.token'),
         url: val('jira.url'),
@@ -89,7 +89,7 @@ export const useSettingsState = () => {
       setRpProjectsOverride(null);
       setJiraMetaOverride(null);
       setJiraTestMode(false);
-      prevJiraProjectRef.current = initial['jira.projectKey'] ?? '';
+      prevJiraProjectRef.current = parseJiraProjectKeys(key => initial[key] ?? '')[0] ?? '';
     }
   }, [data]);
 
@@ -149,10 +149,11 @@ export const useSettingsState = () => {
       const jiraTokenValue = val('jira.token');
       const jiraTokenProvided =
         isDirty('jira.token') || tokenEditing['jira.token'] || !isMaskedValue(jiraTokenValue);
+      const projectKeys = parseJiraProjectKeys(val);
       return testJiraConnection({
         email: val('jira.email'),
-        projectKey: val('jira.projectKey'),
-        projectKeys: parseJiraProjectKeys(val),
+        projectKey: projectKeys[0],
+        projectKeys,
         token: jiraTokenProvided ? jiraTokenValue : undefined,
         url: val('jira.url'),
       });

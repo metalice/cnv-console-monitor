@@ -55,7 +55,6 @@ export const IntegrationsTabPanel = ({
 }: IntegrationsTabPanelProps) => {
   const handleJiraTest = () => {
     if (jiraTokenDirty) {
-      sectionProps.set('jira.projectKey', '');
       sectionProps.set('jira.issueType', '');
       sectionProps.set('jira.component', '');
       setJiraMetaOverride({ components: [], issueTypes: [], projects: [] });

@@ -71,7 +71,9 @@ export const config = {
     email: process.env.JIRA_EMAIL || '',
     enabled: Boolean(process.env.JIRA_URL),
     issueType: process.env.JIRA_ISSUE_TYPE || 'Bug',
-    projectKey: process.env.JIRA_PROJECT_KEY || 'CNV',
+    get primaryProjectKey(): string {
+      return this.projectKeys[0] ?? '';
+    },
     projectKeys: parseProjectKeys(process.env.JIRA_PROJECT_KEYS, process.env.JIRA_PROJECT_KEY),
     token: process.env.JIRA_TOKEN || '',
     url: process.env.JIRA_URL || '',
@@ -172,8 +174,7 @@ const SETTINGS_MAP = {
     config.jira.issueType = settingValue;
   },
   'jira.projectKey': settingValue => {
-    config.jira.projectKey = settingValue;
-    if (!config.jira.projectKeys.includes(settingValue)) {
+    if (settingValue && !config.jira.projectKeys.includes(settingValue)) {
       config.jira.projectKeys = [settingValue];
     }
   },
@@ -186,7 +187,6 @@ const SETTINGS_MAP = {
         parsed.length > 0
       ) {
         config.jira.projectKeys = parsed;
-        config.jira.projectKey = parsed[0];
       }
     } catch {
       /* Ignore malformed value */
@@ -270,7 +270,6 @@ const resetJiraConfigToEnv = (): void => {
   config.jira.email = process.env.JIRA_EMAIL ?? '';
   config.jira.token = process.env.JIRA_TOKEN ?? '';
   config.jira.issueType = process.env.JIRA_ISSUE_TYPE ?? 'Bug';
-  config.jira.projectKey = process.env.JIRA_PROJECT_KEY ?? 'CNV';
   config.jira.projectKeys = parseProjectKeys(
     process.env.JIRA_PROJECT_KEYS,
     process.env.JIRA_PROJECT_KEY,

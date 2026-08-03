@@ -18,7 +18,8 @@ describe('config', () => {
   });
 
   it('has default jira config', () => {
-    expect(config.jira.projectKey).toBe('CNV');
+    expect(config.jira.primaryProjectKey).toBe('CNV');
+    expect(config.jira.projectKeys).toContain('CNV');
     expect(config.jira.issueType).toBe('Bug');
   });
 

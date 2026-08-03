@@ -15,7 +15,7 @@ export const buildProjectFilter = (projects?: string[]): string => {
   const keys = raw.filter(key => JIRA_PROJECT_KEY_PATTERN.test(key));
 
   if (keys.length === 0) {
-    return `project = "${config.jira.projectKey}"`;
+    return `project = "${config.jira.primaryProjectKey}"`;
   }
   if (keys.length === 1) {
     return `project = "${keys[0]}"`;

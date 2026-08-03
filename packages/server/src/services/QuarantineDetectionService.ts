@@ -342,7 +342,7 @@ const detectJiraLabels = async (): Promise<DetectionResult> => {
   try {
     const { searchIssues } = await import('../clients/jira');
     const jiraResult = await searchIssues(
-      `project = ${config.jira.projectKey} AND labels = quarantine AND status != Closed`,
+      `project = ${config.jira.primaryProjectKey} AND labels = quarantine AND status != Closed`,
       50,
     );
 

@@ -59,17 +59,12 @@ export const JiraSettings = ({
     } catch {
       /* Ignore parse errors */
     }
-    const singleKey = val('jira.projectKey');
-    return singleKey ? new Set([singleKey]) : new Set<string>();
+    return new Set<string>();
   }, [val]);
 
   const handleProjectsChange = useCallback(
     (selected: Set<string>) => {
-      const keys = [...selected];
-      set('jira.projectKeys', JSON.stringify(keys));
-      if (keys.length > 0) {
-        set('jira.projectKey', keys[0]);
-      }
+      set('jira.projectKeys', JSON.stringify([...selected]));
     },
     [set],
   );

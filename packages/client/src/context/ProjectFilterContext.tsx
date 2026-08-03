@@ -35,10 +35,7 @@ export const ProjectFilterProvider: React.FC<{ children: React.ReactNode }> = ({
     staleTime: 5 * 60 * 1000,
   });
 
-  const availableProjects = useMemo(
-    () => config?.jiraProjectKeys ?? (config?.jiraProjectKey ? [config.jiraProjectKey] : []),
-    [config],
-  );
+  const availableProjects = useMemo(() => config?.jiraProjectKeys ?? [], [config]);
 
   const initializedRef = useRef(false);
   useEffect(() => {

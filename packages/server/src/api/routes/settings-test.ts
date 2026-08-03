@@ -171,11 +171,12 @@ router.post('/test-jira', requireAdmin, async (req: Request, res: Response) => {
       return config.jira.projectKeys;
     }
 
-    const jiraProject = resolve('projectKey', config.jira.projectKey);
+    const jiraProject = resolve('projectKey', config.jira.primaryProjectKey);
     return jiraProject ? [jiraProject] : [];
   };
   const jiraProjectKeys = resolveProjectKeys();
-  const primaryProjectKey = jiraProjectKeys[0] ?? resolve('projectKey', config.jira.projectKey);
+  const primaryProjectKey =
+    jiraProjectKeys[0] ?? resolve('projectKey', config.jira.primaryProjectKey);
 
   if (!jiraUrl || !jiraToken) {
     res.status(400).json({
