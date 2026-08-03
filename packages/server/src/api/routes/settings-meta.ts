@@ -100,7 +100,9 @@ router.get('/jira-meta', async (req: Request, res: Response) => {
     const jiraToken = (dbSettings['jira.token'] || config.jira.token).trim();
     const jiraEmail = (dbSettings['jira.email'] || config.jira.email).trim();
     const projectKey =
-      (req.query.project as string) || dbSettings['jira.projectKey'] || config.jira.projectKey;
+      (req.query.project as string) ||
+      dbSettings['jira.projectKey'] ||
+      config.jira.primaryProjectKey;
 
     if (!jiraUrl) {
       res.json({

@@ -89,10 +89,7 @@ const RepoFormModal = ({
     staleTime: FIVE_MINUTES_MS,
   });
 
-  const availableProjects = useMemo(
-    () => config?.jiraProjectKeys ?? (config?.jiraProjectKey ? [config.jiraProjectKey] : []),
-    [config],
-  );
+  const availableProjects = useMemo(() => config?.jiraProjectKeys ?? [], [config]);
 
   const filteredComponents = useMemo(() => {
     if (!form.project) return availableComponents;

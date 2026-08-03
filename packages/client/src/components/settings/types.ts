@@ -53,8 +53,7 @@ export const parseJiraProjectKeys = (val: (key: string) => string): string[] => 
   } catch {
     /* Ignore parse errors */
   }
-  const singleKey = val('jira.projectKey');
-  return singleKey ? [singleKey] : [];
+  return [];
 };
 
 export const toOptions = (values: string[]): SearchableSelectOption[] =>

@@ -21,40 +21,45 @@ const isJiraConfigured = (db: Record<string, string>): boolean =>
 const dbValue = (db: Record<string, string>, key: string): string | undefined =>
   Object.hasOwn(db, key) ? db[key] : undefined;
 
+const resolveProjectKeys = (db: Record<string, string>): string => {
+  const raw = dbValue(db, 'jira.projectKeys') ?? process.env.JIRA_PROJECT_KEYS;
+  if (raw) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (
+        Array.isArray(parsed) &&
+        parsed.every((item): item is string => typeof item === 'string') &&
+        parsed.length > 0
+      ) {
+        return JSON.stringify(parsed);
+      }
+    } catch {
+      const fromCsv = raw
+        .split(',')
+        .map(segment => segment.trim())
+        .filter(Boolean);
+      if (fromCsv.length > 0) {
+        return JSON.stringify(fromCsv);
+      }
+    }
+  }
+  const singleKey = dbValue(db, 'jira.projectKey') ?? process.env.JIRA_PROJECT_KEY;
+  if (singleKey) {
+    return JSON.stringify([singleKey]);
+  }
+  return '[]';
+};
+
 const buildJiraDisplayValues = (db: Record<string, string>): Record<string, string> => {
   if (!isJiraConfigured(db)) {
     return {
       'jira.component': '',
       'jira.email': '',
       'jira.issueType': '',
-      'jira.projectKey': '',
       'jira.projectKeys': '[]',
       'jira.token': '',
       'jira.url': '',
     };
-  }
-
-  const projectKeysRaw = dbValue(db, 'jira.projectKeys') ?? process.env.JIRA_PROJECT_KEYS;
-  let projectKeys = JSON.stringify([
-    dbValue(db, 'jira.projectKey') ?? process.env.JIRA_PROJECT_KEY ?? 'CNV',
-  ]);
-  if (projectKeysRaw) {
-    try {
-      const parsed: unknown = JSON.parse(projectKeysRaw);
-      if (
-        Array.isArray(parsed) &&
-        parsed.every((item): item is string => typeof item === 'string')
-      ) {
-        projectKeys = JSON.stringify(parsed);
-      }
-    } catch {
-      projectKeys = JSON.stringify(
-        projectKeysRaw
-          .split(',')
-          .map(segment => segment.trim())
-          .filter(Boolean),
-      );
-    }
   }
 
   const token = dbValue(db, 'jira.token') ?? process.env.JIRA_TOKEN ?? '';
@@ -63,8 +68,7 @@ const buildJiraDisplayValues = (db: Record<string, string>): Record<string, stri
     'jira.component': dbValue(db, 'jira.component') ?? '',
     'jira.email': dbValue(db, 'jira.email') ?? process.env.JIRA_EMAIL ?? '',
     'jira.issueType': dbValue(db, 'jira.issueType') ?? process.env.JIRA_ISSUE_TYPE ?? 'Bug',
-    'jira.projectKey': dbValue(db, 'jira.projectKey') ?? process.env.JIRA_PROJECT_KEY ?? 'CNV',
-    'jira.projectKeys': projectKeys,
+    'jira.projectKeys': resolveProjectKeys(db),
     'jira.token': maskToken(token),
     'jira.url': dbValue(db, 'jira.url') ?? process.env.JIRA_URL ?? '',
   };

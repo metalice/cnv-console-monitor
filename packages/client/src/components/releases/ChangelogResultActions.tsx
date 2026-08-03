@@ -45,7 +45,7 @@ export const ChangelogResultActions = ({
     staleTime: 5 * 60 * 1000,
   });
   const jiraBase = publicConfig?.jiraUrl || 'https://issues.redhat.com';
-  const projectKey = publicConfig?.jiraProjectKey || 'CNV';
+  const projectKey = publicConfig?.jiraProjectKeys[0] ?? 'CNV';
   const jiraUrl = `${jiraBase}/issues/?jql=project%3D${encodeURIComponent(projectKey)}%20AND%20fixVersion%3D%22${encodeURIComponent(result.meta.targetVersion)}%22`;
   const copyLink = () => {
     const url = new URL(window.location.href);
