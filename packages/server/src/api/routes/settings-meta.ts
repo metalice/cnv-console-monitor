@@ -93,10 +93,6 @@ router.get('/launch-names', async (_req: Request, res: Response) => {
 });
 
 router.get('/jira-meta', async (req: Request, res: Response) => {
-  if (!config.jira.enabled) {
-    res.json({ components: [], errors: [], issueTypes: [], projects: [] });
-    return;
-  }
   try {
     const { getAllSettings } = await import('../../db/store');
     const dbSettings = await getAllSettings();
@@ -106,11 +102,33 @@ router.get('/jira-meta', async (req: Request, res: Response) => {
     const projectKey =
       (req.query.project as string) || dbSettings['jira.projectKey'] || config.jira.projectKey;
 
-    if (!jiraUrl || !jiraToken) {
+    if (!jiraUrl) {
       res.json({
         components: [],
-        errors: ['Jira URL or token not configured. Set them in Settings → Integrations → Jira.'],
-        issueTypes: ['Bug', 'Task', 'Story'],
+        errors: ['Jira URL is not configured. Set it in Settings → Integrations → Jira.'],
+        issueTypes: [],
+        projects: [],
+      });
+      return;
+    }
+
+    if (!jiraToken) {
+      res.json({
+        components: [],
+        errors: ['Jira API token is not configured. Set it in Settings → Integrations → Jira.'],
+        issueTypes: [],
+        projects: [],
+      });
+      return;
+    }
+
+    if (!jiraEmail) {
+      res.json({
+        components: [],
+        errors: [
+          'Jira email is not configured. Basic auth requires email + token. Set it in Settings → Integrations → Jira.',
+        ],
+        issueTypes: [],
         projects: [],
       });
       return;
