@@ -120,56 +120,98 @@ router.get('/jira-meta', async (req: Request, res: Response) => {
 
     const errors: string[] = [];
 
-    const fetchProjects = async (): Promise<{ key: string; name: string }[]> => {
-      const searchRes = await client
-        .get<{ values: { key: string; name: string }[] }>('/project/search?maxResults=200')
-        .catch(() => null);
-
-      if (searchRes && Array.isArray(searchRes.data.values) && searchRes.data.values.length > 0) {
-        return searchRes.data.values.map(proj => ({ key: proj.key, name: proj.name }));
-      }
-
-      const legacyRes = await client.get('/project').catch(() => null);
-      if (legacyRes && Array.isArray(legacyRes.data) && legacyRes.data.length > 0) {
-        return (legacyRes.data as { key: string; name: string }[]).map(proj => ({
-          key: proj.key,
-          name: proj.name,
-        }));
-      }
-
-      return [];
+    const describeError = (err: unknown): string => {
+      const axiosErr = err as { response?: { status?: number; data?: unknown }; message?: string };
+      const status = axiosErr.response?.status;
+      if (status === 401) return '401 Unauthorized — token or email is invalid.';
+      if (status === 403) return '403 Forbidden — service account lacks permission.';
+      if (status === 404) return '404 Not Found — endpoint does not exist on this Jira version.';
+      if (status) return `HTTP ${status}`;
+      return axiosErr.message ?? 'Unknown error';
     };
 
-    const [projects, issueTypeRes, componentRes] = await Promise.all([
-      fetchProjects(),
-      client.get('/issuetype').catch(() => null),
-      client.get(`/project/${projectKey}/components`).catch(() => null),
-    ]);
+    // Verify auth works at all
+    try {
+      await client.get('/myself');
+    } catch (authErr) {
+      const detail = describeError(authErr);
+      res.json({
+        components: [],
+        errors: [
+          `Jira authentication failed (${detail}). ` +
+            'Verify the API token and email in Settings → Integrations → Jira.',
+        ],
+        issueTypes: ['Bug', 'Task', 'Story'],
+        projects: [],
+      });
+      return;
+    }
 
-    if (projects.length === 0) {
+    // Fetch projects — try /project/search first, then legacy /project
+    let projects: { key: string; name: string }[] = [];
+    let projectError: string | null = null;
+
+    try {
+      const searchRes = await client.get<{ values: { key: string; name: string }[] }>(
+        '/project/search?maxResults=200',
+      );
+      if (Array.isArray(searchRes.data.values)) {
+        projects = searchRes.data.values.map(proj => ({ key: proj.key, name: proj.name }));
+      }
+    } catch (searchErr) {
+      // /project/search may not exist on older Jira Server — try legacy
+      try {
+        const legacyRes = await client.get('/project');
+        if (Array.isArray(legacyRes.data)) {
+          projects = (legacyRes.data as { key: string; name: string }[]).map(proj => ({
+            key: proj.key,
+            name: proj.name,
+          }));
+        }
+      } catch (legacyErr) {
+        projectError =
+          `Failed to list projects: /project/search → ${describeError(searchErr)}; ` +
+          `/project → ${describeError(legacyErr)}`;
+      }
+    }
+
+    if (projects.length === 0 && projectError) {
+      errors.push(projectError);
+    } else if (projects.length === 0) {
       errors.push(
-        'Jira returned 0 projects from both /project/search and /project. ' +
-          'The service account likely lacks "Browse Projects" permission. ' +
-          'Ask a Jira admin to grant this permission, or verify the API token and email are correct.',
+        'Jira returned 0 projects. The service account can authenticate but has no project visibility. ' +
+          'Ask a Jira admin to grant "Browse Projects" permission.',
       );
     }
     projects.sort((first, second) => first.key.localeCompare(second.key));
 
+    // Fetch issue types
     let issueTypes: string[] = [];
-    if (issueTypeRes && Array.isArray(issueTypeRes.data)) {
-      issueTypes = (issueTypeRes.data as { name: string }[])
-        .map(type => type.name)
-        .filter(name => !name.toLowerCase().includes('sub-task'));
-    } else {
+    try {
+      const issueTypeRes = await client.get('/issuetype');
+      if (Array.isArray(issueTypeRes.data)) {
+        issueTypes = (issueTypeRes.data as { name: string }[])
+          .map(type => type.name)
+          .filter(name => !name.toLowerCase().includes('sub-task'));
+      }
+    } catch (issueErr) {
       issueTypes = ['Bug', 'Task', 'Story'];
-      errors.push('Could not fetch issue types from Jira. Using defaults.');
+      errors.push(`Could not fetch issue types: ${describeError(issueErr)}. Using defaults.`);
     }
 
+    // Fetch components for primary project
     let components: string[] = [];
-    if (componentRes && Array.isArray(componentRes.data)) {
-      components = (componentRes.data as { name: string }[])
-        .map(comp => comp.name)
-        .toSorted((left, right) => left.localeCompare(right));
+    try {
+      const componentRes = await client.get(`/project/${projectKey}/components`);
+      if (Array.isArray(componentRes.data)) {
+        components = (componentRes.data as { name: string }[])
+          .map(comp => comp.name)
+          .toSorted((left, right) => left.localeCompare(right));
+      }
+    } catch (compErr) {
+      errors.push(
+        `Could not fetch components for project "${projectKey}": ${describeError(compErr)}`,
+      );
     }
 
     res.json({ components, errors, issueTypes, projects });
