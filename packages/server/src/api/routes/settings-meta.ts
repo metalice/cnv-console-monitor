@@ -100,43 +100,47 @@ router.get('/jira-meta', async (req: Request, res: Response) => {
   const projectKey = (req.query.project as string) || config.jira.projectKey;
   try {
     const client = createJiraClient();
-    const [projectsRes, issueTypeRes, componentRes] = await Promise.allSettled([
-      client.get('/project'),
-      client.get('/issuetype'),
-      client.get(`/project/${projectKey}/components`),
-    ]);
 
     const errors: string[] = [];
 
-    let projects: { key: string; name: string }[] = [];
-    if (projectsRes.status === 'fulfilled') {
-      const raw = projectsRes.value.data as { key: string; name: string }[];
-      projects = raw.map(proj => ({ key: proj.key, name: proj.name }));
-      if (projects.length === 0) {
-        errors.push(
-          'Jira returned 0 projects. The service account may lack "Browse Projects" permission.',
-        );
+    const fetchProjects = async (): Promise<{ key: string; name: string }[]> => {
+      const searchRes = await client
+        .get<{ values: { key: string; name: string }[] }>('/project/search?maxResults=200')
+        .catch(() => null);
+
+      if (searchRes && Array.isArray(searchRes.data.values) && searchRes.data.values.length > 0) {
+        return searchRes.data.values.map(proj => ({ key: proj.key, name: proj.name }));
       }
-    } else {
-      const reason = projectsRes.reason as { response?: { status?: number }; message?: string };
-      const status = reason.response?.status;
-      if (status === 403) {
-        errors.push(
-          'Jira denied access to list projects (403 Forbidden). Grant "Browse Projects" to the service account, or add project keys manually below.',
-        );
-      } else if (status === 401) {
-        errors.push('Jira authentication failed (401). Check your email and API token.');
-      } else {
-        errors.push(
-          `Failed to fetch Jira projects: ${reason.message ?? `HTTP ${status ?? 'unknown'}`}. Add project keys manually below.`,
-        );
+
+      const legacyRes = await client.get('/project').catch(() => null);
+      if (legacyRes && Array.isArray(legacyRes.data) && legacyRes.data.length > 0) {
+        return (legacyRes.data as { key: string; name: string }[]).map(proj => ({
+          key: proj.key,
+          name: proj.name,
+        }));
       }
+
+      return [];
+    };
+
+    const [projects, issueTypeRes, componentRes] = await Promise.all([
+      fetchProjects(),
+      client.get('/issuetype').catch(() => null),
+      client.get(`/project/${projectKey}/components`).catch(() => null),
+    ]);
+
+    if (projects.length === 0) {
+      errors.push(
+        'Jira returned 0 projects from both /project/search and /project. ' +
+          'The service account likely lacks "Browse Projects" permission. ' +
+          'Ask a Jira admin to grant this permission, or verify the API token and email are correct.',
+      );
     }
     projects.sort((first, second) => first.key.localeCompare(second.key));
 
     let issueTypes: string[] = [];
-    if (issueTypeRes.status === 'fulfilled') {
-      issueTypes = (issueTypeRes.value.data as { name: string }[])
+    if (issueTypeRes && Array.isArray(issueTypeRes.data)) {
+      issueTypes = (issueTypeRes.data as { name: string }[])
         .map(type => type.name)
         .filter(name => !name.toLowerCase().includes('sub-task'));
     } else {
@@ -145,18 +149,10 @@ router.get('/jira-meta', async (req: Request, res: Response) => {
     }
 
     let components: string[] = [];
-    if (componentRes.status === 'fulfilled') {
-      components = (componentRes.value.data as { name: string }[])
+    if (componentRes && Array.isArray(componentRes.data)) {
+      components = (componentRes.data as { name: string }[])
         .map(comp => comp.name)
         .toSorted((left, right) => left.localeCompare(right));
-    } else {
-      const reason = componentRes.reason as { response?: { status?: number } };
-      const status = reason.response?.status;
-      if (status === 404) {
-        errors.push(`Project "${projectKey}" not found in Jira. Verify the project key exists.`);
-      } else if (status === 403) {
-        errors.push(`No permission to read components for project "${projectKey}".`);
-      }
     }
 
     res.json({ components, errors, issueTypes, projects });
