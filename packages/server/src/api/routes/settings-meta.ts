@@ -97,9 +97,26 @@ router.get('/jira-meta', async (req: Request, res: Response) => {
     res.json({ components: [], errors: [], issueTypes: [], projects: [] });
     return;
   }
-  const projectKey = (req.query.project as string) || config.jira.projectKey;
   try {
-    const client = createJiraClient();
+    const { getAllSettings } = await import('../../db/store');
+    const dbSettings = await getAllSettings();
+    const jiraUrl = (dbSettings['jira.url'] || config.jira.url).trim();
+    const jiraToken = (dbSettings['jira.token'] || config.jira.token).trim();
+    const jiraEmail = (dbSettings['jira.email'] || config.jira.email).trim();
+    const projectKey =
+      (req.query.project as string) || dbSettings['jira.projectKey'] || config.jira.projectKey;
+
+    if (!jiraUrl || !jiraToken) {
+      res.json({
+        components: [],
+        errors: ['Jira URL or token not configured. Set them in Settings → Integrations → Jira.'],
+        issueTypes: ['Bug', 'Task', 'Story'],
+        projects: [],
+      });
+      return;
+    }
+
+    const client = createJiraClient({ email: jiraEmail, token: jiraToken, url: jiraUrl });
 
     const errors: string[] = [];
 
