@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { type ReportPollStatus } from '@cnv-monitor/shared';
+import { type ReportConfig, type ReportPollStatus } from '@cnv-monitor/shared';
 
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -105,6 +105,7 @@ export const useReportPollStatus = ({ silent = false } = {}) => {
   const trigger = useCallback(
     async (params?: {
       components?: string[];
+      config?: ReportConfig;
       projects?: string[];
       since?: string;
       until?: string;
@@ -113,6 +114,7 @@ export const useReportPollStatus = ({ silent = false } = {}) => {
       try {
         await triggerReportPoll({
           component: selectedComponent,
+          config: params?.config,
           project: selectedProject,
           ...params,
         });

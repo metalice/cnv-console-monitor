@@ -39,6 +39,9 @@ export class ReportEntity {
   @OneToMany(() => PersonReportEntity, pr => pr.report)
   person_reports!: PersonReportEntity[];
 
+  @Column({ default: '{}', type: 'jsonb' })
+  report_config!: Record<string, unknown>;
+
   @Column({ nullable: true, type: 'timestamp' })
   sent_at!: Date | null;
 

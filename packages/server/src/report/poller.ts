@@ -1,3 +1,5 @@
+import { type ReportConfig } from '@cnv-monitor/shared';
+
 import { logger } from '../logger';
 import { broadcast } from '../ws';
 
@@ -18,6 +20,7 @@ export const runReportPollCycle = async (
   since?: string,
   until?: string,
   generatedBy?: string,
+  config?: ReportConfig,
 ): Promise<{ error?: string; success: boolean }> => {
   if (isReportPollRunning(component)) {
     log.warn({ component }, 'Poll already running for component, skipping');
@@ -30,7 +33,7 @@ export const runReportPollCycle = async (
   const signal = getAbortSignal(component);
 
   try {
-    await generateReport({ component, generatedBy, signal, since, until });
+    await generateReport({ component, config, generatedBy, signal, since, until });
     completeReportPoll(component);
     broadcastStatus();
     broadcast('report-data-updated');

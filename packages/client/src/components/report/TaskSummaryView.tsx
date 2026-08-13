@@ -17,6 +17,7 @@ import { ExternalLinkAltIcon, MagicIcon } from '@patternfly/react-icons';
 import { InitiativeCard } from './InitiativeCard';
 
 type TaskSummaryViewProps = {
+  hideBlockers?: boolean;
   taskSummary: TaskSummary;
 };
 
@@ -50,7 +51,7 @@ const formatHighlights = (text: string): ReactNode[] => {
   });
 };
 
-export const TaskSummaryView = ({ taskSummary }: TaskSummaryViewProps) => (
+export const TaskSummaryView = ({ hideBlockers, taskSummary }: TaskSummaryViewProps) => (
   <Stack hasGutter>
     {taskSummary.weekHighlights && (
       <StackItem>
@@ -75,7 +76,7 @@ export const TaskSummaryView = ({ taskSummary }: TaskSummaryViewProps) => (
       </StackItem>
     )}
 
-    {taskSummary.blockers.length > 0 && (
+    {!hideBlockers && taskSummary.blockers.length > 0 && (
       <StackItem>
         <Title headingLevel="h3">Blockers</Title>
         <Stack hasGutter>

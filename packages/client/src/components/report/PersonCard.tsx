@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { type PersonReport } from '@cnv-monitor/shared';
+import { type PersonReport, type ReportSections } from '@cnv-monitor/shared';
 
 import {
   Card,
@@ -21,9 +21,18 @@ type PersonCardProps = {
   editable?: boolean;
   onNotesChange?: (notes: string) => void;
   personReport: PersonReport;
+  sections?: ReportSections;
 };
 
-export const PersonCard = ({ editable = false, onNotesChange, personReport }: PersonCardProps) => {
+export const PersonCard = ({
+  editable = false,
+  onNotesChange,
+  personReport,
+  sections,
+}: PersonCardProps) => {
+  const showPRs = sections?.prTable ?? true;
+  const showTickets = sections?.ticketTable ?? true;
+  const showCommits = sections?.commitTable ?? true;
   const [prsExpanded, setPrsExpanded] = useState(false);
   const [ticketsExpanded, setTicketsExpanded] = useState(false);
   const [commitsExpanded, setCommitsExpanded] = useState(false);
@@ -83,7 +92,7 @@ export const PersonCard = ({ editable = false, onNotesChange, personReport }: Pe
           </Content>
         )}
 
-        {personReport.prs.length > 0 && (
+        {showPRs && personReport.prs.length > 0 && (
           <ExpandableSection
             isExpanded={prsExpanded}
             toggleText={`Pull Requests (${personReport.prs.length})`}
@@ -123,7 +132,7 @@ export const PersonCard = ({ editable = false, onNotesChange, personReport }: Pe
           </ExpandableSection>
         )}
 
-        {personReport.jiraTickets.length > 0 && (
+        {showTickets && personReport.jiraTickets.length > 0 && (
           <ExpandableSection
             isExpanded={ticketsExpanded}
             toggleText={`Jira Tickets (${personReport.jiraTickets.length})`}
@@ -158,7 +167,7 @@ export const PersonCard = ({ editable = false, onNotesChange, personReport }: Pe
           </ExpandableSection>
         )}
 
-        {personReport.commits.length > 0 && (
+        {showCommits && personReport.commits.length > 0 && (
           <ExpandableSection
             isExpanded={commitsExpanded}
             toggleText={`Commits (${personReport.commits.length})`}
