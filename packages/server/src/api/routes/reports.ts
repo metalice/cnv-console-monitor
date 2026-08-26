@@ -68,7 +68,13 @@ reportsRouter.put('/:weekId', validateBody(UpdateReportRequestSchema), async (re
     const component = (req.query.component as string) || '';
     const body = req.body as UpdateReportRequest;
 
-    await updateReportNotes(weekId, component, body.managerHighlights, body.taskSummary);
+    await updateReportNotes({
+      component,
+      managerHighlights: body.managerHighlights,
+      reportConfig: body.config as unknown as Record<string, unknown> | undefined,
+      taskSummary: body.taskSummary,
+      weekId,
+    });
 
     if (body.personUpdates) {
       await Promise.all(

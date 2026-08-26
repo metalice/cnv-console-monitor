@@ -81,6 +81,7 @@ export const upsertReport = async (data: {
   generatedBy?: string;
   jiraProject?: string;
   managerHighlights?: string | null;
+  reportConfig?: Record<string, unknown>;
   taskSummary?: TaskSummary | null;
   warnings?: string[];
   weekEnd: string;
@@ -113,6 +114,9 @@ export const upsertReport = async (data: {
     if (data.generatedBy) {
       existing.generated_by = data.generatedBy;
     }
+    if (data.reportConfig) {
+      existing.report_config = data.reportConfig;
+    }
     return repo().save(existing);
   }
 
@@ -122,6 +126,7 @@ export const upsertReport = async (data: {
     generated_by: data.generatedBy ?? null,
     jira_project: jiraProjectVal,
     manager_highlights: data.managerHighlights ?? null,
+    report_config: data.reportConfig ?? {},
     state: 'DRAFT',
     task_summary: (data.taskSummary as Record<string, unknown> | null) ?? null,
     warnings: data.warnings?.join(',') ?? null,
@@ -133,21 +138,28 @@ export const upsertReport = async (data: {
   return repo().save(report);
 };
 
-export const updateReportNotes = async (
-  weekId: string,
-  component: string,
-  managerHighlights?: string | null,
-  taskSummary?: TaskSummary | null,
-  jiraProject = '',
-): Promise<void> => {
+type UpdateReportNotesOptions = {
+  component: string;
+  jiraProject?: string;
+  managerHighlights?: string | null;
+  reportConfig?: Record<string, unknown>;
+  taskSummary?: TaskSummary | null;
+  weekId: string;
+};
+
+export const updateReportNotes = async (opts: UpdateReportNotesOptions): Promise<void> => {
+  const { component, jiraProject = '', weekId } = opts;
   const report = await repo().findOneBy({ component, jira_project: jiraProject, week_id: weekId });
   if (!report) return;
 
-  if (managerHighlights !== undefined) {
-    report.manager_highlights = managerHighlights ?? null;
+  if (opts.managerHighlights !== undefined) {
+    report.manager_highlights = opts.managerHighlights ?? null;
   }
-  if (taskSummary !== undefined) {
-    report.task_summary = taskSummary as Record<string, unknown> | null;
+  if (opts.taskSummary !== undefined) {
+    report.task_summary = opts.taskSummary as Record<string, unknown> | null;
+  }
+  if (opts.reportConfig !== undefined) {
+    report.report_config = opts.reportConfig;
   }
   await repo().save(report);
 };

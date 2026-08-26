@@ -94,19 +94,21 @@ const formatDelta = (delta: number) => {
 
 type ReportAggregateStatsProps = {
   previousStats?: AggregateStats | null;
+  showTrends?: boolean;
   sparklineData?: Map<keyof AggregateStats, number[]>;
   stats: AggregateStats;
 };
 
 export const ReportAggregateStats = ({
   previousStats,
+  showTrends = true,
   sparklineData,
   stats,
 }: ReportAggregateStatsProps) => (
   <Flex spaceItems={{ default: 'spaceItemsLg' }}>
     {STAT_ITEMS.map(({ key, label }) => {
-      const delta = previousStats ? stats[key] - previousStats[key] : null;
-      const trend = sparklineData?.get(key);
+      const delta = showTrends && previousStats ? stats[key] - previousStats[key] : null;
+      const trend = showTrends ? sparklineData?.get(key) : undefined;
       return (
         <FlexItem key={key}>
           <Card isCompact isPlain>

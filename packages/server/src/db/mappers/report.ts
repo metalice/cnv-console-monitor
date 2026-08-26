@@ -1,10 +1,12 @@
 import {
   type AggregateStats,
   type CommitSummary,
+  getDefaultConfig,
   type JiraTicket,
   type PersonReport,
   type PersonReportStats,
   type PRSummary,
+  type ReportConfig,
   type TaskSummary,
   type TeamMember,
   type TeamReport,
@@ -45,9 +47,16 @@ const entityToPersonReport = (entity: PersonReportEntity): PersonReport => ({
 export const entityToReport = (entity: ReportEntity): TeamReport => {
   const warnings = entity.warnings ? entity.warnings.split(',').filter(Boolean) : [];
 
+  const rawConfig = entity.report_config as Record<string, unknown> | null;
+  const config: ReportConfig =
+    rawConfig && Object.keys(rawConfig).length > 0
+      ? (rawConfig as unknown as ReportConfig)
+      : getDefaultConfig('full');
+
   return {
     aggregateStats: entity.aggregate_stats as AggregateStats | null,
     component: entity.component || null,
+    config,
     createdAt: entity.created_at.toISOString(),
     generatedBy: entity.generated_by,
     id: entity.id,

@@ -1,10 +1,12 @@
 import {
   type CommitSummary,
+  getDefaultConfig,
   getReportId,
   getWeekBoundaries,
   getWeekId,
   type JiraTicket,
   type PRSummary,
+  type ReportConfig,
   type TaskSummary,
 } from '@cnv-monitor/shared';
 
@@ -30,6 +32,7 @@ const log = logger.child({ module: 'TeamReport:Aggregator' });
 
 type AggregatorOptions = {
   component?: string;
+  config?: ReportConfig;
   date?: Date;
   generatedBy?: string;
   jiraProject?: string;
@@ -217,6 +220,7 @@ const throwIfAborted = (signal?: AbortSignal): void => {
 
 export const generateReport = async (options: AggregatorOptions = {}): Promise<void> => {
   const { component, date = new Date(), generatedBy, jiraProject, signal } = options;
+  const config = options.config ?? getDefaultConfig('full');
   let since: string;
   let until: string;
   let weekId: string;
@@ -278,14 +282,18 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
   }
 
   throwIfAborted(signal);
-  stepReportPoll('ai-mapping', 'AI mapping team identities');
-  await discoverAndMapMembers({
-    ai,
-    component,
-    githubPRs: githubData.prs,
-    gitlabMRs: gitlabData.mrs,
-    jiraIssues,
-  });
+  if (config.ai.identityMapping) {
+    stepReportPoll('ai-mapping', 'AI mapping team identities');
+    await discoverAndMapMembers({
+      ai,
+      component,
+      githubPRs: githubData.prs,
+      gitlabMRs: gitlabData.mrs,
+      jiraIssues,
+    });
+  } else {
+    stepReportPoll('ai-mapping', 'Skipping AI identity mapping (disabled in config)');
+  }
   const members = await listActiveTeamMembers(component);
 
   throwIfAborted(signal);
@@ -296,26 +304,35 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
   const allTickets = mapJiraTickets(jiraIssues);
   const allCommits = collectCommitSummaries(githubData.commits, gitlabData.commits);
 
+  const maxPRs = config.limits.maxPRsPerPerson;
+  const maxCommits = config.limits.maxCommitsPerPerson;
+
   let taskSummary: TaskSummary | null = null;
   let managerHighlights: string | null = null;
-  try {
-    const aiResult = await generateTaskSummary({
-      ai,
-      allCommits,
-      allPRs,
-      allTickets,
-      component,
-      members,
-    });
-    taskSummary = aiResult.taskSummary;
-    managerHighlights = aiResult.managerHighlights;
-  } catch (err) {
-    log.warn({ err }, 'AI summary generation failed');
-    warnings.push('AI summary generation failed');
+  if (config.ai.taskSummary) {
+    try {
+      const aiResult = await generateTaskSummary({
+        ai,
+        allCommits: allCommits.slice(0, maxCommits * members.length),
+        allPRs: allPRs.slice(0, maxPRs * members.length),
+        allTickets,
+        component,
+        members,
+      });
+      taskSummary = aiResult.taskSummary;
+      managerHighlights = aiResult.managerHighlights;
+    } catch (err) {
+      log.warn({ err }, 'AI summary generation failed');
+      warnings.push('AI summary generation failed');
+    }
+  } else {
+    logReportPoll('ai-summary', 'AI task summary disabled in config');
   }
 
   const memberData = buildMemberData(members, allPRs, allTickets, allCommits);
-  const aiSummaries = await generateAISummaries(ai, memberData);
+  const aiSummaries = config.ai.personSummary
+    ? await generateAISummaries(ai, memberData)
+    : new Map<string, string | null>();
   const aggregateStats = computeAggregateStats(allPRs, allTickets, allCommits);
 
   throwIfAborted(signal);
@@ -326,6 +343,7 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
     generatedBy,
     jiraProject: jiraProject ?? '',
     managerHighlights,
+    reportConfig: config as unknown as Record<string, unknown>,
     taskSummary,
     warnings,
     weekEnd: until.split('T')[0],
@@ -337,10 +355,10 @@ export const generateReport = async (options: AggregatorOptions = {}): Promise<v
     memberData.map(({ member, memberCommits, memberPRs, memberTickets, stats }) =>
       savePersonReport({
         aiSummary: aiSummaries.get(member.id) ?? null,
-        commits: memberCommits,
+        commits: memberCommits.slice(0, maxCommits),
         jiraTickets: memberTickets,
         memberId: member.id,
-        prs: memberPRs,
+        prs: memberPRs.slice(0, maxPRs),
         reportId: report.id,
         stats,
         weekId: report.week_id,

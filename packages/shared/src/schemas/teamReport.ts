@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CommitSummarySchema } from './commitSummary';
 import { JiraTicketSchema } from './jiraTicket';
 import { PRSummarySchema } from './pr';
+import { ReportConfigSchema } from './reportConfig';
 import { TaskSummarySchema } from './taskSummary';
 import { TeamMemberSchema } from './teamMember';
 
@@ -50,6 +51,7 @@ export type AggregateStats = z.infer<typeof AggregateStatsSchema>;
 export const TeamReportSchema = z.object({
   aggregateStats: AggregateStatsSchema.nullish(),
   component: z.string().nullish(),
+  config: ReportConfigSchema.default({}),
   createdAt: z.string().nullish(),
   generatedBy: z.string().nullish(),
   id: z.string(),
@@ -68,6 +70,7 @@ export const TeamReportSchema = z.object({
 export type TeamReport = z.infer<typeof TeamReportSchema>;
 
 export const UpdateReportRequestSchema = z.object({
+  config: ReportConfigSchema.optional(),
   managerHighlights: z.string().nullish(),
   personUpdates: z
     .array(

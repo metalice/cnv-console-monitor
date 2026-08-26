@@ -1,10 +1,11 @@
-import { type ReportPollStatus } from '@cnv-monitor/shared';
+import { type ReportConfig, type ReportPollStatus } from '@cnv-monitor/shared';
 
 import { apiFetch, apiPost } from './client';
 
 type TriggerParams = {
   component?: string;
   components?: string[];
+  config?: ReportConfig;
   project?: string;
   projects?: string[];
   since?: string;
@@ -20,7 +21,9 @@ export const triggerReportPoll = (params: TriggerParams = {}): Promise<{ message
   if (params.since) query.set('since', params.since);
   if (params.until) query.set('until', params.until);
   const queryStr = query.toString();
-  return apiPost(`/report-poll${queryStr ? `?${queryStr}` : ''}`, {});
+  return apiPost(`/report-poll${queryStr ? `?${queryStr}` : ''}`, {
+    config: params.config,
+  });
 };
 
 export const cancelReportPoll = (

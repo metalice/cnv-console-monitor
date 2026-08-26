@@ -1,6 +1,11 @@
 import nodemailer from 'nodemailer';
 
-import { formatDateRange, pluralize, type TeamReport } from '@cnv-monitor/shared';
+import {
+  formatDateRange,
+  pluralize,
+  type ReportSections,
+  type TeamReport,
+} from '@cnv-monitor/shared';
 
 import { config } from '../config';
 import { logger } from '../logger';
@@ -8,6 +13,7 @@ import { logger } from '../logger';
 const log = logger.child({ module: 'TeamReport:Email' });
 
 export const buildReportEmailHtml = (report: TeamReport): string => {
+  const sections: ReportSections = report.config.sections;
   const dateRange = formatDateRange(new Date(report.weekStart), new Date(report.weekEnd));
   const componentLabel = report.component ? ` - ${report.component}` : '';
   const stats = report.aggregateStats;
@@ -77,11 +83,8 @@ export const buildReportEmailHtml = (report: TeamReport): string => {
     })
     .join('');
 
-  return `
-    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:700px;margin:0 auto;">
-      <h2 style="color:#151515;margin-bottom:4px;">CNV UI Team Report${componentLabel}</h2>
-      <p style="color:#6a6e73;margin-top:0;">${dateRange}</p>
-      <div style="display:flex;gap:16px;flex-wrap:wrap;margin:16px 0;">
+  const statsHtml = sections.stats
+    ? `<div style="display:flex;gap:16px;flex-wrap:wrap;margin:16px 0;">
         <div style="background:#f0faf0;padding:8px 16px;border-radius:6px;text-align:center;">
           <strong style="font-size:20px;color:#3e8635;">${totalPRsMerged}</strong><br/>
           <span style="color:#6a6e73;font-size:13px;">${pluralize(totalPRsMerged, 'PR')} merged</span>
@@ -98,12 +101,18 @@ export const buildReportEmailHtml = (report: TeamReport): string => {
           <strong style="font-size:20px;color:#795600;">${totalStoryPoints}</strong><br/>
           <span style="color:#6a6e73;font-size:13px;">story points</span>
         </div>
-      </div>
-      ${highlightsHtml}
-      ${taskSummaryHtml}
-      ${blockersHtml}
-      <h3 style="margin:24px 0 8px 0;color:#333;">Team</h3>
-      ${personSections}
+      </div>`
+    : '';
+
+  return `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:700px;margin:0 auto;">
+      <h2 style="color:#151515;margin-bottom:4px;">CNV UI Team Report${componentLabel}</h2>
+      <p style="color:#6a6e73;margin-top:0;">${dateRange}</p>
+      ${statsHtml}
+      ${sections.highlights ? highlightsHtml : ''}
+      ${sections.taskSummary ? taskSummaryHtml : ''}
+      ${sections.blockers ? blockersHtml : ''}
+      ${sections.teamBreakdown ? `<h3 style="margin:24px 0 8px 0;color:#333;">Team</h3>${personSections}` : ''}
       <hr style="margin:24px 0;border:none;border-top:1px solid #d2d2d2;"/>
       <p style="color:#8a8d90;font-size:12px;">CNV Console Monitor · ${report.weekId}</p>
     </div>

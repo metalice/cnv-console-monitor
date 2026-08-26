@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-import { type AggregateStats, type PersonReport, pluralize } from '@cnv-monitor/shared';
+import {
+  getDefaultConfig,
+  type PersonReport,
+  pluralize,
+  type ReportConfig,
+} from '@cnv-monitor/shared';
 
-import { DragDropContext, Draggable, Droppable, type DropResult } from '@hello-pangea/dnd';
+import { type DropResult } from '@hello-pangea/dnd';
 import {
   Breadcrumb,
   BreadcrumbItem,
-  Button,
   Card,
   CardBody,
   CardTitle,
@@ -19,43 +23,28 @@ import {
   Grid,
   GridItem,
   Label,
-  Modal,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
   PageSection,
   Spinner,
-  Tab,
-  Tabs,
-  TabTitleText,
-  TextArea,
-  Toolbar,
-  ToolbarContent,
-  ToolbarItem,
 } from '@patternfly/react-core';
-import {
-  ClockIcon,
-  CopyIcon,
-  CubesIcon,
-  ExclamationTriangleIcon,
-  FileWordIcon,
-} from '@patternfly/react-icons';
+import { ClockIcon, CubesIcon, ExclamationTriangleIcon } from '@patternfly/react-icons';
 
 import { PersonCard } from '../components/report/PersonCard';
+import { ReportConfigToolbar } from '../components/report/ReportConfigToolbar';
 import {
-  computeDaysAgo,
-  copyAsRichText,
-  formatHighlightText,
-  generateDocsHtml,
-  generateMarkdown,
-  STAT_ITEMS,
-} from '../components/report/reportEditorUtils';
+  type ConfirmAction,
+  ConfirmModal,
+  DraggablePersonCards,
+  ManagerHighlightsCard,
+  ReportActionsToolbar,
+} from '../components/report/ReportEditorParts';
+import { computeDaysAgo, STAT_ITEMS } from '../components/report/reportEditorUtils';
 import {
   ReportAggregateStats,
   ReportAuditTrail,
   ReportProgressStepper,
   ReportWarnings,
 } from '../components/report/ReportEditorWidgets';
+import { ReportSection } from '../components/report/ReportSection';
 import { TaskSummaryView } from '../components/report/TaskSummaryView';
 import {
   useFinalizeReport,
@@ -68,128 +57,6 @@ import {
 const DEBOUNCE_MS = 800;
 const SPARKLINE_WEEKS = 6;
 
-type ManagerHighlightsCardProps = {
-  highlights: string;
-  isLocked: boolean;
-  onChange: (_event: unknown, value: string) => void;
-};
-
-const ManagerHighlightsCard = ({ highlights, isLocked, onChange }: ManagerHighlightsCardProps) => (
-  <Card>
-    <CardTitle>Manager Highlights</CardTitle>
-    <CardBody>
-      {isLocked ? (
-        <Content className="app-report-highlights" component="p">
-          {highlights ? formatHighlightText(highlights) : <em>No highlights added.</em>}
-        </Content>
-      ) : (
-        <Tabs defaultActiveKey={0}>
-          <Tab eventKey={0} title={<TabTitleText>Write</TabTitleText>}>
-            <div className="app-mt-sm">
-              <TextArea
-                aria-label="Manager highlights"
-                className="app-report-highlights-textarea"
-                placeholder="Add highlights... (CNV-1234 and #42 are auto-linked)"
-                rows={4}
-                value={highlights}
-                onChange={onChange}
-              />
-            </div>
-          </Tab>
-          <Tab eventKey={1} title={<TabTitleText>Preview</TabTitleText>}>
-            <div className="app-mt-sm">
-              <Content className="app-report-highlights" component="p">
-                {highlights ? (
-                  formatHighlightText(highlights)
-                ) : (
-                  <em className="app-text-muted">Nothing to preview.</em>
-                )}
-              </Content>
-            </div>
-          </Tab>
-        </Tabs>
-      )}
-    </CardBody>
-  </Card>
-);
-
-type DraggablePersonCardsProps = {
-  onDragEnd: (result: DropResult) => void;
-  onNotesChange: (memberId: string, notes: string) => void;
-  personReports: PersonReport[];
-};
-
-const DraggablePersonCards = ({
-  onDragEnd,
-  onNotesChange,
-  personReports,
-}: DraggablePersonCardsProps) => (
-  <DragDropContext onDragEnd={onDragEnd}>
-    <Droppable droppableId="person-cards">
-      {provided => (
-        <div ref={provided.innerRef} {...provided.droppableProps}>
-          <Grid hasGutter>
-            {personReports.map((person, idx) => (
-              <Draggable draggableId={person.memberId} index={idx} key={person.memberId}>
-                {dragProvided => (
-                  <GridItem
-                    ref={dragProvided.innerRef}
-                    span={12}
-                    {...dragProvided.draggableProps}
-                    {...dragProvided.dragHandleProps}
-                  >
-                    <PersonCard
-                      editable
-                      personReport={person}
-                      onNotesChange={notes => onNotesChange(person.memberId, notes)}
-                    />
-                  </GridItem>
-                )}
-              </Draggable>
-            ))}
-            {provided.placeholder}
-          </Grid>
-        </div>
-      )}
-    </Droppable>
-  </DragDropContext>
-);
-
-type ConfirmAction = 'finalize' | 'send';
-
-const CONFIRM_CONFIG: Record<ConfirmAction, { body: string; title: string }> = {
-  finalize: {
-    body: 'Once finalized, the report content will be locked. You can still send it afterward.',
-    title: 'Finalize this report?',
-  },
-  send: {
-    body: 'This will distribute the report via configured notification channels (Slack, email).',
-    title: 'Send this report?',
-  },
-};
-
-type ConfirmModalProps = {
-  action: ConfirmAction;
-  isPending: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-};
-
-const ConfirmModal = ({ action, isPending, onClose, onConfirm }: ConfirmModalProps) => (
-  <Modal isOpen aria-label={CONFIRM_CONFIG[action].title} variant="small" onClose={onClose}>
-    <ModalHeader title={CONFIRM_CONFIG[action].title} />
-    <ModalBody>{CONFIRM_CONFIG[action].body}</ModalBody>
-    <ModalFooter>
-      <Button isLoading={isPending} variant="primary" onClick={onConfirm}>
-        Confirm
-      </Button>
-      <Button variant="link" onClick={onClose}>
-        Cancel
-      </Button>
-    </ModalFooter>
-  </Modal>
-);
-
 export const ReportEditorPage = () => {
   const { component: rawComponent, weekId } = useParams<{ component: string; weekId: string }>();
   const decodedComponent =
@@ -200,8 +67,10 @@ export const ReportEditorPage = () => {
   const finalizeMutation = useFinalizeReport();
   const sendMutation = useSendReport();
   const [highlights, setHighlights] = useState('');
+  const [config, setConfig] = useState(getDefaultConfig('full'));
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const configDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const notesDebounceRefs = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   useEffect(() => {
@@ -216,6 +85,30 @@ export const ReportEditorPage = () => {
       setHighlights(report.managerHighlights);
     }
   }, [report?.managerHighlights]);
+
+  const configInitRef = useRef(false);
+  useEffect(() => {
+    if (report?.config && !configInitRef.current) {
+      configInitRef.current = true;
+      setConfig(report.config);
+    }
+  }, [report?.config]);
+
+  const handleConfigChange = useCallback(
+    (newConfig: ReportConfig) => {
+      setConfig(newConfig);
+      if (!weekId) return;
+      if (configDebounceRef.current) clearTimeout(configDebounceRef.current);
+      configDebounceRef.current = setTimeout(() => {
+        updateMutation.mutate({
+          component: decodedComponent,
+          data: { config: newConfig },
+          weekId,
+        });
+      }, DEBOUNCE_MS);
+    },
+    [decodedComponent, updateMutation, weekId],
+  );
 
   const debouncedSave = useCallback(
     (value: string) => {
@@ -257,17 +150,11 @@ export const ReportEditorPage = () => {
 
   const handleConfirm = () => {
     if (!weekId || !confirmAction) return;
-    if (confirmAction === 'finalize') {
-      finalizeMutation.mutate(
-        { component: decodedComponent, weekId },
-        { onSuccess: () => setConfirmAction(null) },
-      );
-    } else {
-      sendMutation.mutate(
-        { component: decodedComponent, weekId },
-        { onSuccess: () => setConfirmAction(null) },
-      );
-    }
+    const mutation = confirmAction === 'finalize' ? finalizeMutation : sendMutation;
+    mutation.mutate(
+      { component: decodedComponent, weekId },
+      { onSuccess: () => setConfirmAction(null) },
+    );
   };
 
   if (isLoading) {
@@ -314,8 +201,8 @@ export const ReportEditorPage = () => {
     const items = [...visiblePersonReports];
     const [moved] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, moved);
-    const personUpdates = items.map((person: PersonReport, idx: number) => ({
-      memberId: person.memberId,
+    const personUpdates = items.map((per: PersonReport, idx: number) => ({
+      memberId: per.memberId,
       sortOrder: idx,
     }));
     updateMutation.mutate({ component: decodedComponent, data: { personUpdates }, weekId });
@@ -326,27 +213,20 @@ export const ReportEditorPage = () => {
         .filter(rep => (rep.component ?? '') === (report.component ?? ''))
         .sort((left, right) => left.weekId.localeCompare(right.weekId))
     : [];
-
-  const previousStats = (() => {
-    const sorted = [...componentReports].reverse();
-    const currentIdx = sorted.findIndex(rep => rep.weekId === report.weekId);
-    const prev = currentIdx >= 0 ? sorted[currentIdx + 1] : null;
-    return prev?.aggregateStats ?? null;
-  })();
-
-  const sparklineData = (() => {
-    const recent = componentReports.slice(-SPARKLINE_WEEKS);
-    if (recent.length < 2) return undefined;
-    const result = new Map<keyof AggregateStats, number[]>();
-    for (const { key } of STAT_ITEMS) {
-      result.set(
-        key,
-        recent.map(rep => rep.aggregateStats?.[key] ?? 0),
-      );
-    }
-    return result;
-  })();
-
+  const sortedDesc = [...componentReports].reverse();
+  const currentIdx = sortedDesc.findIndex(rep => rep.weekId === report.weekId);
+  const previousStats =
+    (currentIdx >= 0 ? sortedDesc[currentIdx + 1] : null)?.aggregateStats ?? null;
+  const recentReports = componentReports.slice(-SPARKLINE_WEEKS);
+  const sparklineData =
+    recentReports.length >= 2
+      ? new Map(
+          STAT_ITEMS.map(({ key }) => [
+            key,
+            recentReports.map(rep => rep.aggregateStats?.[key] ?? 0),
+          ]),
+        )
+      : undefined;
   const daysAgo = computeDaysAgo(report.createdAt);
 
   return (
@@ -390,104 +270,92 @@ export const ReportEditorPage = () => {
         </PageSection>
       )}
 
-      {report.aggregateStats && (
-        <PageSection>
-          <ReportAggregateStats
-            previousStats={previousStats}
-            sparklineData={sparklineData}
-            stats={report.aggregateStats}
-          />
-        </PageSection>
-      )}
-
       <PageSection>
-        <ManagerHighlightsCard
-          highlights={highlights}
-          isLocked={isLocked}
-          onChange={handleHighlightsChange}
-        />
+        <ReportConfigToolbar config={config} onChange={handleConfigChange} />
       </PageSection>
 
-      {report.taskSummary && (
-        <PageSection>
-          <Card>
-            <CardTitle>Task Summary</CardTitle>
-            <CardBody>
-              <TaskSummaryView taskSummary={report.taskSummary} />
-            </CardBody>
-          </Card>
-        </PageSection>
-      )}
-
-      <PageSection>
-        <Content component="h2">Team Members</Content>
-        {isLocked ? (
-          <Grid hasGutter>
-            {visiblePersonReports.map(person => (
-              <GridItem key={person.memberId} span={12}>
-                <PersonCard personReport={person} />
-              </GridItem>
-            ))}
-          </Grid>
-        ) : (
-          <DraggablePersonCards
-            personReports={visiblePersonReports}
-            onDragEnd={handleDragEnd}
-            onNotesChange={handlePersonNotesChange}
-          />
+      <ReportSection included={config.sections.stats} label="Stats">
+        {report.aggregateStats && (
+          <PageSection>
+            <ReportAggregateStats
+              previousStats={previousStats}
+              showTrends={config.sections.trends}
+              sparklineData={sparklineData}
+              stats={report.aggregateStats}
+            />
+          </PageSection>
         )}
-      </PageSection>
+      </ReportSection>
+      <ReportSection included={config.sections.highlights} label="Highlights">
+        <PageSection>
+          <ManagerHighlightsCard
+            highlights={highlights}
+            isLocked={isLocked}
+            onChange={handleHighlightsChange}
+          />
+        </PageSection>
+      </ReportSection>
+      <ReportSection included={config.sections.taskSummary} label="Task Summary">
+        {report.taskSummary && (
+          <PageSection>
+            <Card>
+              <CardTitle>Task Summary</CardTitle>
+              <CardBody>
+                <TaskSummaryView hideBlockers taskSummary={report.taskSummary} />
+              </CardBody>
+            </Card>
+          </PageSection>
+        )}
+      </ReportSection>
+      <ReportSection included={config.sections.blockers} label="Blockers">
+        {report.taskSummary && report.taskSummary.blockers.length > 0 && (
+          <PageSection>
+            <Card>
+              <CardTitle>Blockers</CardTitle>
+              <CardBody>
+                <TaskSummaryView
+                  hideBlockers={false}
+                  taskSummary={{ ...report.taskSummary, initiatives: [], weekHighlights: null }}
+                />
+              </CardBody>
+            </Card>
+          </PageSection>
+        )}
+      </ReportSection>
+      <ReportSection included={config.sections.teamBreakdown} label="Team">
+        <PageSection>
+          <Content component="h2">Team Members</Content>
+          {isLocked ? (
+            <Grid hasGutter>
+              {visiblePersonReports.map(person => (
+                <GridItem key={person.memberId} span={12}>
+                  <PersonCard personReport={person} sections={config.sections} />
+                </GridItem>
+              ))}
+            </Grid>
+          ) : (
+            <DraggablePersonCards
+              personReports={visiblePersonReports}
+              sections={config.sections}
+              onDragEnd={handleDragEnd}
+              onNotesChange={handlePersonNotesChange}
+            />
+          )}
+        </PageSection>
+      </ReportSection>
 
       <PageSection>
-        <Toolbar>
-          <ToolbarContent>
-            <ToolbarItem>
-              <Button
-                icon={<CopyIcon />}
-                variant="secondary"
-                onClick={() => {
-                  const md = generateMarkdown(report);
-                  void navigator.clipboard.writeText(md);
-                }}
-              >
-                Copy as Markdown
-              </Button>
-            </ToolbarItem>
-            <ToolbarItem>
-              <Button
-                icon={<FileWordIcon />}
-                variant="secondary"
-                onClick={() => copyAsRichText(generateDocsHtml(report))}
-              >
-                Copy for Docs
-              </Button>
-            </ToolbarItem>
-            {!isLocked && (
-              <ToolbarItem>
-                <Button
-                  isDisabled={isActionPending}
-                  isLoading={finalizeMutation.isPending}
-                  variant="primary"
-                  onClick={() => setConfirmAction('finalize')}
-                >
-                  Finalize
-                </Button>
-              </ToolbarItem>
-            )}
-            {report.state === 'FINALIZED' && (
-              <ToolbarItem>
-                <Button
-                  isDisabled={isActionPending}
-                  isLoading={sendMutation.isPending}
-                  variant="primary"
-                  onClick={() => setConfirmAction('send')}
-                >
-                  Send
-                </Button>
-              </ToolbarItem>
-            )}
-          </ToolbarContent>
-        </Toolbar>
+        <ReportActionsToolbar
+          config={config}
+          isActionPending={isActionPending}
+          isFinalizePending={finalizeMutation.isPending}
+          isLocked={isLocked}
+          isSendPending={sendMutation.isPending}
+          isSent={report.state === 'FINALIZED'}
+          report={report}
+          onFinalize={() => setConfirmAction('finalize')}
+          onSend={() => setConfirmAction('send')}
+        />
       </PageSection>
 
       <PageSection>

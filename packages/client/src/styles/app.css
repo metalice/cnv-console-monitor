@@ -4253,3 +4253,81 @@
   border-radius: var(--pf-t--global--border--radius--small);
   padding: var(--pf-t--global--spacer--sm);
 }
+
+/* Report Config */
+.app-report-generate-modal .pf-v6-c-modal-box__body {
+  overflow: visible;
+  min-height: 320px;
+}
+
+.pf-v6-c-date-picker__calendar.pf-v6-c-calendar-month {
+  z-index: 10000;
+}
+
+.app-report-template-tile {
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.app-report-template-tile--selected {
+  border-color: var(--pf-t--global--border--color--brand--default);
+  box-shadow: inset 0 0 0 1px var(--pf-t--global--border--color--brand--default);
+}
+
+.app-report-template-icon {
+  margin-right: var(--pf-t--global--spacer--xs);
+  color: var(--pf-t--global--color--brand--default);
+}
+
+.app-report-section-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pf-t--global--spacer--md);
+  padding: var(--pf-t--global--spacer--sm) 0;
+}
+
+.app-report-config-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--pf-t--global--background--color--primary--default);
+  padding: var(--pf-t--global--spacer--sm) 0;
+  border-bottom: 1px solid var(--pf-t--global--border--color--default);
+  margin-bottom: var(--pf-t--global--spacer--md);
+}
+
+.app-report-config-toolbar-inner {
+  padding: var(--pf-t--global--spacer--xs) 0;
+}
+
+.app-report-section {
+  position: relative;
+  transition: opacity 0.2s ease;
+}
+
+.app-report-section--excluded {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.app-report-section-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.app-report-section-badge {
+  background: var(--pf-t--global--background--color--secondary--default);
+  border: 1px solid var(--pf-t--global--border--color--default);
+  border-radius: var(--pf-t--global--border--radius--small);
+  padding: var(--pf-t--global--spacer--xs) var(--pf-t--global--spacer--sm);
+  font-size: var(--pf-t--global--font--size--sm);
+  font-weight: 600;
+  color: var(--pf-t--global--text--color--subtle);
+}

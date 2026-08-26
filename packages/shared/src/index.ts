@@ -13,6 +13,7 @@ export * from './schemas/quarantineSchema';
 export * from './schemas/release';
 export * from './schemas/repoFile';
 export * from './schemas/report';
+export * from './schemas/reportConfig';
 export * from './schemas/reportPoll';
 export * from './schemas/reportRepo';
 export * from './schemas/repository';

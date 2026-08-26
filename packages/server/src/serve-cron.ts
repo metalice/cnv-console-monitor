@@ -77,8 +77,9 @@ const dispatchTeamReportForSubs = async (subIds: number[]): Promise<void> => {
       return;
     }
 
+    const { getDefaultConfig } = await import('@cnv-monitor/shared');
     const { generateReport } = await import('./report/aggregator');
-    await generateReport();
+    await generateReport({ config: getDefaultConfig('full') });
 
     const { listReports } = await import('./db/store/reports');
     const { entityToReport } = await import('./db/mappers/report');
